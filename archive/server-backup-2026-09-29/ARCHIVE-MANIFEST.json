@@ -1,0 +1,257 @@
+[
+  {
+    "path": ".gitignore",
+    "bytes": 116,
+    "sha256": "AF4687F21CAD0DE7A27A0BE35EA2B8555FF282E79FA63A7BC31458A96D802637"
+  },
+  {
+    "path": "asset-browser.html",
+    "bytes": 2030,
+    "sha256": "9A87F0706A9920D50762F6CBC1879912C1C0A4619CF4494F002E35EE23545289"
+  },
+  {
+    "path": "index.html",
+    "bytes": 1790,
+    "sha256": "4661EC7C0F5BB7B6EAAE9C1634D26DDD15D7AE688D89EF63B30D285B66341BC6"
+  },
+  {
+    "path": "package.json",
+    "bytes": 455,
+    "sha256": "1EF3A9ED00C39224E795B705DDB157BDABD60740E9EB1660C340F97A429EC2A0"
+  },
+  {
+    "path": "README.md",
+    "bytes": 2432,
+    "sha256": "CEE4BB27DC182179C3F82FC0F7700A3F1D34FACCD0A3A7D00DA83F5A6E9372F0"
+  },
+  {
+    "path": "assets/titan_manifest.json",
+    "bytes": 2428,
+    "sha256": "45F11370A07E50C3B9EFDA8ABACA39AC3343BC19ADDA76549C504D96374694C7"
+  },
+  {
+    "path": "assets/titan/attack_combo/attack_combo_01.png",
+    "bytes": 123082,
+    "sha256": "258AE270E6A6BC64883C951169507BFD4F70FC447D4F9EEFAE718DAB98F00832"
+  },
+  {
+    "path": "assets/titan/attack_combo/attack_combo_02.png",
+    "bytes": 126671,
+    "sha256": "6DF935E7CB3D6877538EB4B5C1322135A0A8F59ACFCF7726D2A82585ACA83A1F"
+  },
+  {
+    "path": "assets/titan/attack_combo/attack_combo_03.png",
+    "bytes": 160126,
+    "sha256": "3F641DE7BD0EC0A15AC09E791EE7F1FFB1911DA4A53E748AA6169D3C13FE7543"
+  },
+  {
+    "path": "assets/titan/attack_combo/attack_combo_04.png",
+    "bytes": 123341,
+    "sha256": "D9143F1A8676416E5E5D0482B3AD3DA90F6CBADC47C3047BB595DE0D661D554E"
+  },
+  {
+    "path": "assets/titan/attack_combo/attack_combo_strip.png",
+    "bytes": 1271232,
+    "sha256": "D8B33F110326977E2B491CE3095D0B58A5636A3CF011FBA7F59CE3FDE2547C5A"
+  },
+  {
+    "path": "assets/titan/bark_energy_blast/bark_energy_blast_01.png",
+    "bytes": 160782,
+    "sha256": "2ECAA0DA8F7D14ACC6AD730889F7DAB9278EF00E81960C7A805AEB2117A52CE0"
+  },
+  {
+    "path": "assets/titan/bark_energy_blast/bark_energy_blast_02.png",
+    "bytes": 143367,
+    "sha256": "2D2CB3FB65FF8783294E181D59C4DF4616DF533FEC1059A13C22389B2016BAF8"
+  },
+  {
+    "path": "assets/titan/bark_energy_blast/bark_energy_blast_03.png",
+    "bytes": 167311,
+    "sha256": "F4022CE189BF8AC2F69B7FA677D4065D17451D0FD9CB9A2EAFB6AEF15A37DF7E"
+  },
+  {
+    "path": "assets/titan/bark_energy_blast/bark_energy_blast_04.png",
+    "bytes": 144758,
+    "sha256": "95AFE6CB9D61D2474E2EF43E86D474559E82D2127C244FD471DADA76C24D13D1"
+  },
+  {
+    "path": "assets/titan/bark_energy_blast/bark_energy_blast_strip.png",
+    "bytes": 1334380,
+    "sha256": "F4832EE5EA09A680630289232CEC05B9001294A7BE55D2259EDBBC386E3863B8"
+  },
+  {
+    "path": "assets/titan/hurt/hurt_01.png",
+    "bytes": 278230,
+    "sha256": "A72A8C9FC54AF8B16D888BD48766273B6B2CC9F550C0C15B1819461ECD595243"
+  },
+  {
+    "path": "assets/titan/hurt/hurt_02.png",
+    "bytes": 265950,
+    "sha256": "191E919D6A1A27E69484EF768F06098AAD097F836ECF6FCE9D015F56C07BC9B8"
+  },
+  {
+    "path": "assets/titan/hurt/hurt_strip.png",
+    "bytes": 1269714,
+    "sha256": "F6E6C6EBD1E19A49017985F9792D03AFAF21C5A329DB05317972099BB3F9924E"
+  },
+  {
+    "path": "assets/titan/idle/idle_01.png",
+    "bytes": 165971,
+    "sha256": "8FAC390CAEF1EFD2437E83354BC6B0A13D2374B6A89F080E2790D16C7C2D4921"
+  },
+  {
+    "path": "assets/titan/idle/idle_02.png",
+    "bytes": 163037,
+    "sha256": "7FCD02AE7B77A75A63357692C398978B50EE40F6478C43EF0A0986B4C43FDA36"
+  },
+  {
+    "path": "assets/titan/idle/idle_03.png",
+    "bytes": 161312,
+    "sha256": "9BA66E9B4BCBC01F09C23112F58D4FD1F31889CC43A9A239F9730099A8DED54C"
+  },
+  {
+    "path": "assets/titan/idle/idle_04.png",
+    "bytes": 159889,
+    "sha256": "FE7023BD69D16A0410BDBCD75254B420980D3E2801850BCAC8505FC98D6E0B41"
+  },
+  {
+    "path": "assets/titan/idle/idle_strip.png",
+    "bytes": 1375783,
+    "sha256": "07E6B891DB6E7C6520BE8C8FCF7B49C102C3D15FF702F0A3C0B09C38DE7A191A"
+  },
+  {
+    "path": "assets/titan/jump/jump_01.png",
+    "bytes": 117937,
+    "sha256": "E6F8DB603063BC0A873E45373291F09C19BB3E23C9DA2D3861EE31F441684130"
+  },
+  {
+    "path": "assets/titan/jump/jump_02.png",
+    "bytes": 121995,
+    "sha256": "E91C52E9E5BF552AC9CAC63B55E8927DD1C171FA51DE8506964E3D7CE70A2494"
+  },
+  {
+    "path": "assets/titan/jump/jump_03.png",
+    "bytes": 114834,
+    "sha256": "A9DB778915FA269BEE294A4601B34B6711B27237149C7C12CB5A067F898E6C9D"
+  },
+  {
+    "path": "assets/titan/jump/jump_04.png",
+    "bytes": 125272,
+    "sha256": "DD0EC624509DCFE1CCE210E8A015303F4B648EF499DEA685E7F01696EB0E7AF4"
+  },
+  {
+    "path": "assets/titan/jump/jump_strip.png",
+    "bytes": 1195542,
+    "sha256": "A6CFF53D04FE0BBE1AC04F86DC6EA029A5F1A3270BE0528CA7268BC8EEE035D5"
+  },
+  {
+    "path": "assets/titan/knockout/knockout_01.png",
+    "bytes": 478518,
+    "sha256": "43364B814758520F746B75B9FF5F07A19DD3D6B4A5933FDFE1A3E4081BFA14C4"
+  },
+  {
+    "path": "assets/titan/knockout/knockout_strip.png",
+    "bytes": 1218172,
+    "sha256": "BF7818D96568F1143F61C3A9F4D94BECFB1F44240605419DEE48DCF2C7779875"
+  },
+  {
+    "path": "assets/titan/run/run_01.png",
+    "bytes": 93647,
+    "sha256": "A0E6B99B7218156A8816C60F5D73F851DEDAB1DC587366A16368C90B8AE29FA0"
+  },
+  {
+    "path": "assets/titan/run/run_02.png",
+    "bytes": 82126,
+    "sha256": "07DB60C802DED11368BC79ACA2B3A7716FAB50349533D7DD1A0082AC644EA90E"
+  },
+  {
+    "path": "assets/titan/run/run_03.png",
+    "bytes": 74214,
+    "sha256": "F7860279A24C285060320CE38AA6DD706AA0E5AEDE444CBEC4CB721DF35ED86A"
+  },
+  {
+    "path": "assets/titan/run/run_04.png",
+    "bytes": 77354,
+    "sha256": "405DDD69C8F058F64F04E988729F3DA74939B4DB8625001434F6A31F94CB958F"
+  },
+  {
+    "path": "assets/titan/run/run_05.png",
+    "bytes": 70782,
+    "sha256": "0167AA23D964BE305A189B229BEDC2155EBA90A7F76B456BE2D1CF18E3F8CBF8"
+  },
+  {
+    "path": "assets/titan/run/run_06.png",
+    "bytes": 84741,
+    "sha256": "D2C210C8313CCF3D5324D13594B03D802918A2AD2ECD6034120BF1854CCF1EBA"
+  },
+  {
+    "path": "assets/titan/run/run_strip.png",
+    "bytes": 1206183,
+    "sha256": "975895A99D599CB89AA586513A4151131E248A193BB4746EB61A4D51EAEA6076"
+  },
+  {
+    "path": "assets/titan/sit_rest/sit_rest_01.png",
+    "bytes": 682721,
+    "sha256": "DF8D230B163E9FE3C4C407A722C7C3C40535392CBC2D49CA3DA282F43A59CD96"
+  },
+  {
+    "path": "assets/titan/sit_rest/sit_rest_strip.png",
+    "bytes": 1370465,
+    "sha256": "093B595FE3B8E6FBC0A400925ABCE8875EC03089094F5EEB5B5F83A9B806D180"
+  },
+  {
+    "path": "assets/titan/walk/walk_01.png",
+    "bytes": 97539,
+    "sha256": "D1E8C0DA564927AB74EA4641F9D2A470D9D42EF5E565B8D322618F38B6ADB779"
+  },
+  {
+    "path": "assets/titan/walk/walk_02.png",
+    "bytes": 106305,
+    "sha256": "80302F9DCC445D8CD4E08364420DB5C340D47BD106DAF8A09C39EB419E9BA13E"
+  },
+  {
+    "path": "assets/titan/walk/walk_03.png",
+    "bytes": 103949,
+    "sha256": "07199EC27EFE59372BBDA6E508BEAEF46D0F49BF4E495499066F6ABEB10559B3"
+  },
+  {
+    "path": "assets/titan/walk/walk_04.png",
+    "bytes": 104066,
+    "sha256": "671724443F439C3F85855E8717FD09C8435F8301B67D991732906F219B27026E"
+  },
+  {
+    "path": "assets/titan/walk/walk_05.png",
+    "bytes": 100694,
+    "sha256": "902BA8F7A67E90E57C2C35556567F62B231E1BF0C53E1DFA31DAF232565AF5D3"
+  },
+  {
+    "path": "assets/titan/walk/walk_06.png",
+    "bytes": 99147,
+    "sha256": "B7310AA9B1BA95757EEFEE38FAA80B3136B1295A8B7F1086F07C2839F2068C9C"
+  },
+  {
+    "path": "assets/titan/walk/walk_strip.png",
+    "bytes": 1342506,
+    "sha256": "84A1A8914E202ACA7583DE88DE8067F391332C358D4E4C0D9CDEE7D2D935A3F1"
+  },
+  {
+    "path": "src/asset-browser.css",
+    "bytes": 6141,
+    "sha256": "DC76D08986632006A99307EE8108D7F9F78C4DCAD437838183C35A53C518395C"
+  },
+  {
+    "path": "src/asset-browser.js",
+    "bytes": 6111,
+    "sha256": "679A8E11AEF1493395257EF613547120314DEC06E9F1EE6FE64E1F61B2FE17EC"
+  },
+  {
+    "path": "src/game.js",
+    "bytes": 36511,
+    "sha256": "B9BE259B8DEA68EAFC39440C71DB39A1BF8603954428E2BE281E793C4AFE85A6"
+  },
+  {
+    "path": "src/style.css",
+    "bytes": 4850,
+    "sha256": "6F26213BC57554D73211BD926F9708AB6513308FD19341F255A0F5E0EA79393F"
+  }
+]
