@@ -20,6 +20,7 @@ const { leaderboardSystem } = await vite.ssrLoadModule('/src/systems/Leaderboard
 const { CollectibleSystem } = await vite.ssrLoadModule('/src/systems/CollectibleSystem.ts');
 const { ChunkManager } = await vite.ssrLoadModule('/src/world/ChunkManager.ts');
 const { courses, finishX, starCount } = await vite.ssrLoadModule('/src/world/Courses.ts');
+const { Grove, distance, center } = await vite.ssrLoadModule('/src/veilleur/grove.ts');
 const run = {
   courseIndex: -1, elapsed: 0, dodges: 0, perfects: 0,
   distance: 150, pickups: 10, bestCombo: 4, maxSpeed: 900, jumps: 2, landed: 1,
@@ -115,4 +116,55 @@ test('la position visible des mouettes détermine les collisions', () => {
   const player = { x: 100, y: 225, r: 42 };
   assert.equal(system.findObstacleHits(player, [bird], 0).length, 0);
   assert.equal(system.findObstacleHits(player, [bird], Math.PI / 6).length, 1);
+});
+
+const still = { x: 0, y: 0 };
+
+test('Veilleur · pause et recharge empêchent les doubles actions', () => {
+  const game = new Grove(undefined, () => 0.42);
+  game.startWave();
+  game.rush({ x: 1, y: 0 });
+  const position = { ...game.dog };
+  game.rush({ x: 1, y: 0 });
+  assert.deepEqual(game.dog, position);
+  game.state = 'pause';
+  game.bark();
+  game.step(1, still);
+  assert.equal(game.time, 0);
+  assert.equal(game.howl, 0);
+  assert.equal(game.dash, game.dashDelay);
+});
+
+test('Veilleur · le cristal tombe si Titan reste immobile', () => {
+  const game = new Grove(undefined, () => 0.42);
+  game.startWave();
+  for (let i = 0; i < 3600 && game.state !== 'lost'; i++) {
+    if (game.state === 'choice') game.startWave(game.choices[0]);
+    game.step(1 / 60, still);
+  }
+  assert.equal(game.state, 'lost');
+  assert.equal(game.hp, 0);
+});
+
+test('Veilleur · cinq vagues, quatre choix distincts et une reine', () => {
+  const game = new Grove(undefined, () => 0.42);
+  game.startWave();
+  let queen = false;
+  for (let i = 0; i < 12000; i++) {
+    if (game.state === 'choice') {
+      assert.equal(new Set(game.choices).size, 3);
+      game.startWave(game.choices[0]);
+    }
+    if (game.state !== 'play') break;
+    const urgency = s => (distance(s, center) - s.radius) / s.speed;
+    const target = game.spirits.slice().sort((a, b) => urgency(a) - urgency(b))[0];
+    queen ||= game.spirits.some(s => s.kind === 'queen');
+    const direction = target ? { x: target.x - game.dog.x, y: target.y - game.dog.y } : still;
+    if (target && distance(game.dog, target) > 220) game.rush(direction);
+    if (target && distance(game.dog, target) < 190) game.bark();
+    game.step(1 / 60, direction);
+  }
+  assert.equal(queen, true);
+  assert.equal(new Set(game.picked).size, 4);
+  assert.equal(game.state, 'won');
 });

@@ -2,6 +2,14 @@
 
 Runner autour de Titan, migré du prototype HTML Canvas vanilla vers une base Vite + TypeScript + Phaser 3.
 
+## TITAN · Veilleur des bois
+
+La variante de défense est accessible via `veilleur.html` ou le lien « Veilleur des bois » du jeu principal. Elle utilise les animations de Titan, les sons et une simulation indépendante. Son record local utilise la clé `titan-veilleur-record`.
+
+Déplace Titan avec les flèches, ZQSD, WASD ou en maintenant le doigt ou la souris dans la clairière. Titan frappe automatiquement à portée. E repousse les ombres, Espace traverse les groupes et P met le jeu en pause. Sans direction, la ruée cible l’ombre la plus proche. Les boutons tactiles affichent leur recharge.
+
+Protège le cristal pendant cinq vagues. Les lueurs dorées réparent un point de cristal et disparaissent à la vague suivante. Choisis un don après chaque vague. La reine de la dernière vague inflige dix points au cristal si elle l’atteint.
+
 ## Stack
 
 - Vite pour le serveur de dev et le build.

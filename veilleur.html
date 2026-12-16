@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TITAN · Veilleur des bois</title>
+</head>
+<body>
+  <main>
+    <header>
+      <a href="./" aria-label="Retour au jeu original">←</a>
+      <h1>TITAN <span>Veilleur des bois</span></h1>
+      <button id="sound" aria-pressed="false">Son</button>
+      <button id="pause" disabled>Pause</button>
+    </header>
+    <section>
+      <canvas width="1000" height="760" aria-label="Clairière du cristal"></canvas>
+      <div id="status" hidden>
+        <b id="hp"></b><b id="wave"></b><b id="kills"></b>
+      </div>
+      <div id="overlay">
+        <div id="card">
+          <img id="portrait" src="./assets/titan/run/run_06.png" alt="Titan" />
+          <h2 id="title">Veilleur des bois</h2>
+          <p id="desc">Protège le cristal pendant cinq vagues. Titan frappe les ombres proches automatiquement. Ramasse les lueurs dorées pour réparer le cristal.</p>
+          <div id="buttons"><button id="start" disabled>Chargement…</button></div>
+          <small id="best"></small>
+        </div>
+      </div>
+    </section>
+    <footer>
+      <div>Déplacement <small>Flèches · ZQSD · glisser</small></div>
+      <button id="dash">Ruée <kbd>Espace</kbd></button>
+      <button id="bark">Aboyer <kbd>E</kbd></button>
+    </footer>
+    <p id="tip">Traverse plusieurs ombres en une ruée. Aboie pour repousser celles qui approchent du cristal.</p>
+  </main>
+  <script type="module" src="./src/veilleur/main.ts"></script>
+</body>
+</html>

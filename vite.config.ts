@@ -31,6 +31,7 @@ export default defineConfig({
   build: {
     rollupOptions: {
       input: {
+        veilleur: resolve(rootDir, 'veilleur.html'),
         main: resolve(rootDir, 'index.html'),
         'asset-browser': resolve(rootDir, 'asset-browser.html'),
       },
