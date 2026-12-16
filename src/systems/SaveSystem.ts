@@ -1,3 +1,4 @@
+import { courses, starCount } from '../world/Courses';
 import { completeMissions, readProgress } from './Missions';
 import { SAVE_KEY, SAVE_VERSION, STARTER_BONES, UPGRADE_DEFINITIONS } from '../game/constants';
 import type { RunStats, RunSummary, SaveData, UpgradeId } from '../types/game';
@@ -10,6 +11,7 @@ function createDefaultSave(): SaveData {
     coins: STARTER_BONES,
     best: 0,
     runs: 0,
+    medals: {},
     progress: readProgress(),
     welcomeSeen: false,
     lastMilestone: '',
@@ -42,6 +44,13 @@ function normalizeSave(raw: Partial<SaveData> | null): SaveData {
     return fallback;
   }
 
+  const medals: SaveData['medals'] = {};
+  courses.forEach((_, index) => {
+    const record = raw.medals?.[index];
+    if (record && Number.isFinite(record.time) && record.time > 0) {
+      medals[index] = { time: record.time, bones: record.bones === true };
+    }
+  });
   const upgrades = { ...fallback.upgrades };
   for (const id of upgradeIds) {
     const value = Number(raw.upgrades?.[id] ?? 0);
@@ -60,6 +69,7 @@ function normalizeSave(raw: Partial<SaveData> | null): SaveData {
     coins: Number.isFinite(raw.coins) ? Math.max(0, Math.floor(raw.coins ?? 0)) : fallback.coins,
     best: Number.isFinite(raw.best) ? Math.max(0, Number(raw.best ?? 0)) : fallback.best,
     runs: Number.isFinite(raw.runs) ? Math.max(0, Math.floor(raw.runs ?? 0)) : fallback.runs,
+    medals,
     progress: readProgress(raw.progress),
     welcomeSeen: raw.welcomeSeen === true,
     lastMilestone: typeof raw.lastMilestone === 'string' ? raw.lastMilestone : fallback.lastMilestone,
@@ -118,7 +128,18 @@ export class SaveSystem {
   recordRun(stats: RunStats, seed = '', finishReason: RunSummary['finishReason'] = 'fall'): RunSummary {
     const distance = Math.max(0, stats.distance);
     const missionBonus = completeMissions(this.save.progress, stats);
-    const reward = missionBonus + Math.max(
+    let stars = 0;
+    const course = courses[stats.courseIndex];
+    if (course && finishReason === 'finish') {
+      const previous = this.save.medals[stats.courseIndex];
+      const record = {
+        time: Math.min(previous?.time ?? Infinity, stats.elapsed),
+        bones: Boolean(previous?.bones) || stats.pickups >= course.bones,
+      };
+      this.save.medals[stats.courseIndex] = record;
+      stars = starCount(course, record);
+    }
+    const reward = missionBonus + (stars ? 50 : 0) + Math.max(
       6,
       Math.floor(
         distance * 0.58 +
@@ -150,6 +171,7 @@ export class SaveSystem {
       distance,
       reward,
       missionBonus,
+      stars,
       isRecord,
       badge: pickBadge(stats),
       seed,

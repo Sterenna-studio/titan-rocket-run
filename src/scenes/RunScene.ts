@@ -36,6 +36,7 @@ import type {
   WorldEntity,
 } from '../types/game';
 import { ChunkManager } from '../world/ChunkManager';
+import { courses, finishX, type Course } from '../world/Courses';
 
 interface Particle {
   shape: Phaser.GameObjects.Arc;
@@ -140,6 +141,14 @@ export class RunScene extends Phaser.Scene {
   private undergroundEntities: WorldEntity[] = [];
 
   private flair = 0;
+  private course?: Course;
+  private barkCooldown = 0;
+  private diveHeld = false;
+  private barkHeld = false;
+  private queuedBark = false;
+  private queuedDive = false;
+  private comboTime = 0;
+  private flairCooldown = 0;
 
   constructor() {
     super('RunScene');
@@ -154,6 +163,14 @@ export class RunScene extends Phaser.Scene {
   create(): void {
     this.playerStats = upgradeSystem.getPlayerStats();
     this.stats = this.createStats();
+    this.course = courses[this.stats.courseIndex];
+    this.barkCooldown = 0;
+    this.diveHeld = false;
+    this.barkHeld = false;
+    this.queuedBark = false;
+    this.queuedDive = false;
+    this.comboTime = 0;
+    this.flairCooldown = 0;
     this.flair = 0;
     this.jumpBuffer = 0;
     this.reachedMilestones.clear();
@@ -181,7 +198,7 @@ export class RunScene extends Phaser.Scene {
     this.entitySprites.clear();
     this.pressedKeyCodes.clear();
     this.virtualDown.clear();
-    this.chunk = new ChunkManager(this.seed);
+    this.chunk = new ChunkManager(this.seed, this.course);
 
     this.collect.createTextures(this);
     this.drawBackground();
@@ -239,12 +256,8 @@ export class RunScene extends Phaser.Scene {
     this.emitHud();
     this.game.events.emit(GameEvents.RunStarted);
     this.game.events.emit(GameEvents.Message, {
-      title: this.launchPower >= 0.95 ? 'Départ parfait !' : this.launchUnstable ? 'Départ instable' : 'Course lancée',
-      body: this.launchPower >= 0.95
-        ? 'Rocket pleine, vitesse bonus et ligne propre. Saute les trous et garde le rythme.'
-        : this.launchUnstable
-          ? 'Titan vacille un instant. Stabilise tes premiers sauts.'
-          : 'Titan avance tout seul. Saute les trous et garde de la rocket pour les grands écarts.',
+      title: this.launchPower >= 0.95 ? 'Départ parfait !' : this.launchUnstable ? 'Départ instable' : this.course?.name ?? 'Mode infini',
+      body: this.course?.hint ?? 'Enchaîne les prises. Attrape le boost cyan pour remonter du souterrain.',
     });
   }
 
@@ -271,6 +284,11 @@ export class RunScene extends Phaser.Scene {
       return;
     }
 
+    this.stats.elapsed += dt;
+    this.comboTime = Math.max(0, this.comboTime - dt);
+    this.flairCooldown = Math.max(0, this.flairCooldown - dt);
+    if (this.comboTime === 0 && this.stats.combo > 0) this.breakCombo();
+    this.barkCooldown = Math.max(0, this.barkCooldown - dt);
     this.jumpBuffer = Math.max(0, this.jumpBuffer - dt);
     this.boostSoundCooldown = Math.max(0, this.boostSoundCooldown - dt);
     this.rocketVisualCooldown = Math.max(0, this.rocketVisualCooldown - dt);
@@ -280,10 +298,18 @@ export class RunScene extends Phaser.Scene {
     this.chunk.ensure(this.cameras.main.scrollX, GAME_WIDTH);
 
     const input = this.getInputState();
+    const dive = this.queuedDive || (input.dive && !this.diveHeld);
+    this.diveHeld = input.dive;
+    input.dive = dive;
+    if (this.queuedBark || (input.bark && !this.barkHeld)) this.useBark();
+    this.queuedBark = false;
+    this.queuedDive = false;
+    this.barkHeld = input.bark;
     this.updateJumpInputEdges(input.jumpHeld);
     const beforeJump = this.titan.getSnapshot();
     if (this.jumpBuffer > 0 && this.titan.tryJump()) {
       this.jumpBuffer = 0;
+      if (!input.jumpHeld) this.titan.releaseJump();
       this.stats.jumps += 1;
       const snap = this.titan.getSnapshot();
       soundSystem.jump(!beforeJump.grounded && beforeJump.coyote <= 0);
@@ -297,6 +323,19 @@ export class RunScene extends Phaser.Scene {
       this.handleLandingImpact(snap, result.impactSpeed);
     }
 
+    if (result.perfect) {
+      this.stats.perfects++;
+      this.stats.bonusBones += 12;
+      this.titan.awardRunReward(35, 120);
+      this.addCombo(2, snap.x, snap.y);
+      this.showPhaseBanner('Plongée parfaite', '+12 os · +35 % de rocket', 0xffd36a);
+      soundSystem.milestone();
+      this.spawnBurst(snap.x, snap.y + snap.h, 26, 0xffd36a);
+    }
+    if (result.spring) {
+      soundSystem.bounce();
+      this.spawnBurst(snap.x, snap.y + snap.h, 20, 0xff69c8);
+    }
     if (result.bounceUsed) {
       soundSystem.bounce();
       this.spawnBurst(snap.x, snap.y + snap.h, 18, 0x8cfffb);
@@ -327,12 +366,16 @@ export class RunScene extends Phaser.Scene {
     this.updateBackground();
     this.updateParticles(dt);
     this.updateImpactMarks(dt);
-    this.syncEntitySprites(this.time.now / 1000);
+    this.syncEntitySprites(this.stats.elapsed);
     this.drawPlatforms();
     this.updateHudText();
     this.updateDebug();
     this.emitHud();
     this.updateRunPhase();
+    if (this.course && this.phase !== 'falling' && this.phase !== 'underground' &&
+        this.titan.getSnapshot().x >= finishX(this.course)) {
+      this.finishRun('finish');
+    }
   }
 
   private bindInput(): void {
@@ -343,6 +386,9 @@ export class RunScene extends Phaser.Scene {
 
     keyboard.addCapture([
       Phaser.Input.Keyboard.KeyCodes.SPACE,
+      Phaser.Input.Keyboard.KeyCodes.DOWN,
+      Phaser.Input.Keyboard.KeyCodes.LEFT,
+      Phaser.Input.Keyboard.KeyCodes.RIGHT,
       Phaser.Input.Keyboard.KeyCodes.SHIFT,
       Phaser.Input.Keyboard.KeyCodes.P,
       Phaser.Input.Keyboard.KeyCodes.ESC,
@@ -365,9 +411,12 @@ export class RunScene extends Phaser.Scene {
 
   private handleKeyDown(event: KeyboardEvent): void {
     const wasDown = this.pressedKeyCodes.has(event.code);
+    if (!wasDown && !this.paused && controlSettings.matches('bark', event.code)) this.queuedBark = true;
+    if (!wasDown && !this.paused && controlSettings.matches('dive', event.code)) this.queuedDive = true;
+    if (this.paused && !controlSettings.matches('pause', event.code) && !controlSettings.matches('restart', event.code)) return;
     this.pressedKeyCodes.add(event.code);
 
-    if (controlSettings.matches('jump', event.code)) {
+    if (!this.paused && controlSettings.matches('jump', event.code)) {
       event.preventDefault();
       if (!wasDown) {
         this.jumpBuffer = 0.13;
@@ -407,10 +456,6 @@ export class RunScene extends Phaser.Scene {
 
   private handleKeyUp(event: KeyboardEvent): void {
     this.pressedKeyCodes.delete(event.code);
-    if (controlSettings.matches('jump', event.code)) {
-      event.preventDefault();
-      this.titan.releaseJump();
-    }
   }
 
   private handleVirtualInput(input: VirtualInput): void {
@@ -421,8 +466,11 @@ export class RunScene extends Phaser.Scene {
       return;
     }
 
+    if (this.paused && input.down && input.key !== 'r') return;
     if (input.down) {
       this.virtualDown.add(input.key);
+      if (input.key === 'dive') this.queuedDive = true;
+      if (input.key === 'bark') this.queuedBark = true;
       if (input.key === 'space') {
         this.jumpBuffer = 0.13;
       } else if (input.key === 'r') {
@@ -432,9 +480,6 @@ export class RunScene extends Phaser.Scene {
     }
 
     this.virtualDown.delete(input.key);
-    if (input.key === 'space') {
-      this.titan.releaseJump();
-    }
   }
 
   private getInputState(): InputState {
@@ -444,6 +489,8 @@ export class RunScene extends Phaser.Scene {
       right: this.isActionDown('right') || this.virtualDown.has('d') || gamepad.right,
       rocket: this.isActionDown('rocket') || this.virtualDown.has('shift') || gamepad.rocket,
       jumpHeld: this.isActionDown('jump') || this.virtualDown.has('space') || gamepad.jumpHeld,
+      dive: this.isActionDown('dive') || this.virtualDown.has('dive') || gamepad.dive,
+      bark: this.isActionDown('bark') || this.virtualDown.has('bark') || gamepad.bark,
     };
   }
 
@@ -461,7 +508,7 @@ export class RunScene extends Phaser.Scene {
     const pads = navigator.getGamepads?.() || [];
     const pad = Array.from(pads).find((candidate): candidate is Gamepad => Boolean(candidate));
     if (!pad) {
-      return { left: false, right: false, rocket: false, jumpHeld: false };
+      return { left: false, right: false, rocket: false, jumpHeld: false, dive: false, bark: false };
     }
 
     const axisX = pad.axes[0] ?? 0;
@@ -470,6 +517,8 @@ export class RunScene extends Phaser.Scene {
       right: axisX > 0.34 || Boolean(pad.buttons[15]?.pressed),
       rocket: Boolean(pad.buttons[5]?.pressed || pad.buttons[7]?.pressed),
       jumpHeld: Boolean(pad.buttons[0]?.pressed || pad.buttons[1]?.pressed),
+      dive: Boolean(pad.buttons[13]?.pressed || pad.axes[1] > 0.6),
+      bark: Boolean(pad.buttons[2]?.pressed),
     };
   }
 
@@ -489,8 +538,9 @@ export class RunScene extends Phaser.Scene {
     }
 
     this.paused = !this.paused;
+    this.game.events.emit(GameEvents.PauseChanged, this.paused);
+    this.titan.sprite.anims.timeScale = this.paused ? 0 : 1;
     this.pulseHaptics(this.paused ? 38 : 52, this.paused ? 0.12 : 0.18, this.paused ? 0.24 : 0.34);
-    this.showPhaseBanner(this.paused ? 'Pause' : 'Reprise', this.paused ? 'P, Start ou Pause tactile pour reprendre' : 'Retour a la course');
     this.game.events.emit(GameEvents.Message, {
       title: this.paused ? 'Pause' : 'Reprise',
       body: this.paused ? 'Appuie sur Pause ou Start pour reprendre.' : 'Titan repart sur la piste.',
@@ -532,8 +582,30 @@ export class RunScene extends Phaser.Scene {
     return [...this.chunk.entities, ...this.aerialEntities, ...this.undergroundEntities];
   }
 
+  private useBark(): void {
+    if (this.barkCooldown > 0 || !this.titan.spendBarkFuel()) return;
+    this.barkCooldown = 1.25;
+    const { x, y } = this.titan.getCollisionCircle();
+    soundSystem.bark();
+    const wave = this.add.ellipse(x + 105, y, 120, 100).setStrokeStyle(8, 0x75f5ff).setDepth(25);
+    this.tweens.add({
+      targets: wave, x: x + 290, scaleX: 4.8, scaleY: 3.8, alpha: 0,
+      duration: 280, onComplete: () => wave.destroy(),
+    });
+    for (const entity of this.getActiveEntities()) {
+      if (entity.hit || !this.collect.isObstacle(entity)) continue;
+      if (entity.x < x - 30 || entity.x > x + 580 || Math.abs(this.collect.positionY(entity, this.stats.elapsed) - y) > 190) continue;
+      entity.hit = true;
+      this.stats.dodges++;
+      this.stats.bonusBones += 6;
+      this.addCombo(1, entity.x, entity.y);
+      this.spawnObstacleImpact(entity, 0x75f5ff);
+      this.showPhaseBanner('Passage dégagé', '+6 os · combo +1');
+    }
+  }
+
   private handleEntities(): void {
-    const time = this.time.now / 1000;
+    const time = this.stats.elapsed;
     const player = this.titan.getCollisionCircle();
 
     for (const entity of this.collect.findCollected(player, this.getActiveEntities(), time)) {
@@ -545,7 +617,7 @@ export class RunScene extends Phaser.Scene {
       }
 
       this.addCombo(1, entity.x, entity.y);
-      const comboBonus = Math.floor(this.stats.combo / 4);
+      const comboBonus = Math.min(5, Math.floor(this.stats.combo / 4));
       const earnedBones = entity.value + comboBonus;
       this.titan.collectBone(earnedBones);
       this.stats.pickups += 1;
@@ -562,19 +634,11 @@ export class RunScene extends Phaser.Scene {
 
     for (const entity of this.collect.findObstacleHits(player, this.getActiveEntities(), time)) {
       entity.hit = true;
-      if (this.flair > 0) {
-        this.flair = 0;
-        this.titan.bark();
-        soundSystem.bark();
-        this.spawnObstacleImpact(entity, 0x75f5ff);
-        this.showPhaseBanner('Wouf !', 'Obstacle évité · combo préservé');
-        continue;
-      }
       if (!this.titan.hitObstacle(entity.type)) {
         continue;
       }
 
-      this.stats.combo = 0;
+      this.breakCombo();
       soundSystem.hit();
       this.pulseHaptics(entity.type === 'menhir' ? 120 : 75, entity.type === 'menhir' ? 0.48 : 0.26, 0.58);
       const feedback = this.getObstacleFeedback(entity.type);
@@ -719,6 +783,7 @@ export class RunScene extends Phaser.Scene {
   }
 
   private startUndergroundFall(snap: PlayerSnapshot): void {
+    this.breakCombo();
     this.phase = 'falling';
     this.recoveryTimer = 0;
     this.aerialPlatforms = [];
@@ -898,11 +963,21 @@ export class RunScene extends Phaser.Scene {
     return platform;
   }
 
+  private breakCombo(): void {
+    this.stats.combo = 0;
+    this.nextOverdriveCombo = 6;
+    this.flair = 0;
+    this.flairCooldown = 0;
+    this.comboTime = 0;
+  }
+
   private addCombo(amount: number, x: number, y: number): void {
+    this.comboTime = 2.2;
     this.stats.combo += amount;
     this.stats.bestCombo = Math.max(this.stats.bestCombo, this.stats.combo);
-    if (this.stats.combo % 4 < amount) {
-      this.flair = 3;
+    if (this.flairCooldown === 0 && this.stats.combo % 4 < amount) {
+      this.flair = 1.5;
+      this.flairCooldown = 4;
       this.spawnBurst(x, y, 24, 0x75f5ff);
     }
     this.checkComboOverdrive(x, y);
@@ -916,9 +991,9 @@ export class RunScene extends Phaser.Scene {
     const threshold = this.nextOverdriveCombo;
     this.nextOverdriveCombo += 6;
     this.stats.overdrives += 1;
-    const rewardBones = 6 + Math.floor(threshold / 3);
+    const rewardBones = 6 + Math.min(12, Math.floor(threshold / 3));
     this.stats.bonusBones += rewardBones;
-    this.titan.awardRunReward(18, 260 + threshold * 8);
+    this.titan.awardRunReward(10, Math.min(420, 260 + threshold * 8));
     soundSystem.overdrive();
     this.pulseHaptics(95, 0.2, 0.55);
     this.spawnBurst(x, y, 30, 0xffd36a);
@@ -931,7 +1006,11 @@ export class RunScene extends Phaser.Scene {
 
   private updateStats(): void {
     const snap = this.titan.getSnapshot();
-    this.stats.distance = this.titan.getDistanceMeters();
+    // Bank the distance covered below the track only after a successful recovery.
+    if (this.phase !== 'falling' && this.phase !== 'underground') {
+      const end = this.course ? (finishX(this.course) - START_X) * WORLD_SCALE : Infinity;
+      this.stats.distance = Math.min(end, this.titan.getDistanceMeters());
+    }
     this.stats.maxSpeed = Math.max(this.stats.maxSpeed, Math.abs(snap.vx));
   }
 
@@ -955,6 +1034,7 @@ export class RunScene extends Phaser.Scene {
   }
 
   private handleMilestones(): void {
+    if (this.course) return;
     if (this.phase !== 'surface' && this.phase !== 'recovering') {
       return;
     }
@@ -1057,8 +1137,11 @@ export class RunScene extends Phaser.Scene {
       { tile: this.add.tileSprite(0, CRASH_GROUND_Y - 315, GAME_WIDTH, 340, 'bg-ground-haze').setOrigin(0).setScrollFactor(0).setDepth(-24), scrollRatio: 0.62, drift: 0 },
     ];
     this.zoneBackdrop = this.add.graphics().setScrollFactor(0).setDepth(-23);
-    this.add.image(0, 0, 'coast').setOrigin(0).setDisplaySize(GAME_WIDTH, GAME_HEIGHT)
+    const coast = this.add.image(0, 0, 'coast').setOrigin(0).setDisplaySize(GAME_WIDTH, GAME_HEIGHT)
       .setScrollFactor(0).setDepth(-23.5).setAlpha(0.82);
+    if (this.course?.biome) {
+      coast.setTint(this.course.biome === 1 ? 0x54fcd2 : 0x997dff);
+    }
     this.updateBackground();
   }
 
@@ -1133,6 +1216,19 @@ export class RunScene extends Phaser.Scene {
     }
 
     if (biome === 1) {
+      for (let layer = 0; layer < 2; layer++) {
+        const scroll = this.cameras.main.scrollX * (0.13 + layer * 0.19);
+        this.zoneBackdrop.fillStyle(layer ? 0x081d2b : 0x115060, 0.65);
+        for (let i = -1; i < 16; i++) {
+          const x = i * 195 - scroll % 195;
+          const height = 510 + 185 * Math.sin((i + Math.floor(scroll / 195)) * 17) + layer * 150;
+          for (let j = 0; j < 4; j++) {
+            const y = GROUND_Y - height + j * 128;
+            const spread = 112 + j * 36;
+            this.zoneBackdrop.fillTriangle(x, y, x + spread, y + 320, x - spread, y + 320);
+          }
+        }
+      }
       this.zoneBackdrop.fillStyle(0x173421, 0.18);
       this.zoneBackdrop.fillRect(0, SKY_Y + 80, GAME_WIDTH, CRASH_GROUND_Y - SKY_Y - 80);
       this.zoneBackdrop.fillStyle(0xd6a0ff, 0.055);
@@ -1153,6 +1249,14 @@ export class RunScene extends Phaser.Scene {
     }
 
     if (biome === 2) {
+      this.zoneBackdrop.fillStyle(0x171442, 0.72);
+      const scroll = this.cameras.main.scrollX * 0.24;
+      for (let i = -1; i < 9; i++) {
+        const x = i * 360 - scroll % 360;
+        const top = 520 + 160 * Math.sin((i + Math.floor(scroll / 360)) * 21);
+        this.zoneBackdrop.fillRoundedRect(x, top, 175, 940, 80);
+        this.zoneBackdrop.fillTriangle(x, top + 120, x - 80, 1400, x + 220, 1400);
+      }
       this.zoneBackdrop.fillStyle(0x31283f, 0.2);
       this.zoneBackdrop.fillRect(0, SKY_Y + 74, GAME_WIDTH, CRASH_GROUND_Y - SKY_Y - 74);
       this.zoneBackdrop.fillStyle(0x9b8f82, 0.42);
@@ -1376,6 +1480,7 @@ export class RunScene extends Phaser.Scene {
       this.platformGraphics.strokeRoundedRect(platform.x, platform.y, platform.w, platform.h, 12);
       this.platformGraphics.fillStyle(accent, 0.95);
       this.platformGraphics.fillRoundedRect(platform.x, platform.y, platform.w, 9, 4);
+      this.drawLandingPad(platform);
       if (platform.kind === 'start') {
         this.platformGraphics.fillStyle(0xffd36a, 0.16);
         this.platformGraphics.fillRoundedRect(platform.x + 24, platform.y + 10, platform.w - 48, 8, 4);
@@ -1413,8 +1518,39 @@ export class RunScene extends Phaser.Scene {
       }
     }
     this.drawImpactMarks();
+    if (this.course) {
+      const x = finishX(this.course);
+      const graphics = this.platformGraphics;
+      graphics.fillStyle(0xffda49);
+      graphics.fillRect(x, 410, 12, 810);
+      for (let row = 0; row < 4; row++) {
+        for (let col = 0; col < 7; col++) {
+          graphics.fillStyle((row + col) % 2 ? 0x141328 : 0xffffff);
+          graphics.fillRect(x + 12 + col * 32, 410 + row * 32, 32, 32);
+        }
+      }
+    }
     if (this.phase === 'surface' || this.phase === 'recovering') {
       this.drawMilestoneBeacons();
+    }
+  }
+
+  private drawLandingPad(platform: PlatformData): void {
+    if (!platform.target && !platform.spring) return;
+    const g = this.platformGraphics;
+    const { x, y, w } = platform;
+    const width = platform.spring ? 200 : w * 0.44;
+    const center = x + (platform.spring ? w - 100 : w / 2);
+    const color = platform.spring ? 0xff69c8 : 0xffda39;
+    g.fillStyle(color, 0.22);
+    g.fillRect(center - width / 2, y - 72, width, 105);
+    g.fillStyle(color);
+    g.fillRoundedRect(center - width / 2, y - 5, width, 26, 7);
+    g.lineStyle(10, color);
+    const direction = platform.spring ? -1 : 1;
+    for (const height of [110, 150]) {
+      g.lineBetween(center - 32, y - height, center, y - height + direction * 24);
+      g.lineBetween(center + 32, y - height, center, y - height + direction * 24);
     }
   }
 
@@ -1474,6 +1610,7 @@ export class RunScene extends Phaser.Scene {
   }
 
   private drawMilestoneBeacons(): void {
+    if (this.course) return;
     const cameraX = this.cameras.main.scrollX;
     for (const milestone of RUN_MILESTONES) {
       if (this.reachedMilestones.has(milestone.id)) {
@@ -1505,6 +1642,7 @@ export class RunScene extends Phaser.Scene {
   }
 
   private getBiomeIndex(x: number): number {
+    if (this.course) return this.course.biome;
     return Math.floor(Math.max(0, x) / 2200) % 4;
   }
 
@@ -1525,9 +1663,7 @@ export class RunScene extends Phaser.Scene {
         sprite = this.collect.createBone(this, entity);
         this.entitySprites.set(entity.id, sprite);
       }
-      const airborne = entity.type === 'bone' || entity.type === 'undergroundBoost' || entity.type === 'seagull' || entity.type === 'gust';
-      const bob = airborne ? Math.sin(time * (entity.type === 'gust' ? 4.2 : 3) + entity.bob) * (entity.type === 'gust' ? 10 : 6) : 0;
-      sprite.setPosition(entity.x, entity.y + bob);
+      sprite.setPosition(entity.x, this.collect.positionY(entity, time));
       sprite.setAlpha(
         entity.type === 'undergroundBoost'
           ? 0.92 + Math.sin(time * 7) * 0.08
@@ -1590,10 +1726,29 @@ export class RunScene extends Phaser.Scene {
       return;
     }
 
+    if (this.course) {
+      const remaining = Math.max(0, Math.ceil((finishX(this.course) - this.titan.getSnapshot().x) * WORLD_SCALE));
+      this.hudText.setText(`Arrivée · ${remaining} m\n${this.stats.elapsed.toFixed(1)} / ${this.course.seconds} s\n${this.stats.pickups} / ${this.course.bones} os · ×${this.stats.combo}`);
+      return;
+    }
     const nextDistance = Math.ceil(this.getNextGoalDistance());
     const nextLine = nextDistance > 0 ? `${this.getNextGoalLabel()} ${nextDistance}m` : 'Signal final';
     const biome = this.getSurfaceBiome();
     this.hudText.setText(`${this.stats.distance.toFixed(1)} m\n${biome.title} - combo x${this.stats.combo}\n${nextLine}`);
+  }
+
+  private getRouteHint(snap: PlayerSnapshot): string {
+    if (this.paused) return '';
+    if (this.phase === 'underground' || this.phase === 'falling') return 'Souterrain · vise le boost cyan pour remonter.';
+    if (this.phase === 'aerial') return 'Voie aérienne · plonge pour retrouver la piste.';
+    const pad = this.chunk.platforms.find(p => p.x + p.w > snap.x + 80 && p.x < snap.x + 900 && (p.target || p.spring || p.kind === 'bonus'));
+    if (pad?.target) return 'Chevrons jaunes · plonge au centre pour regagner 35 % de rocket.';
+    if (pad?.spring) return 'Tremplin rose · cours jusqu’au bord pour rebondir.';
+    if (pad?.kind === 'bonus') return 'Voie dorée · double saut pour les os rares, aboiement en bas.';
+    if (this.chunk.entities.some(e => !e.hit && this.collect.isObstacle(e) && e.x > snap.x && e.x - snap.x < 860)) {
+      return 'Obstacle · saute ou aboie à proximité pour 25 % de rocket.';
+    }
+    return this.stats.jumps === 0 ? 'Saute au bord de la piste. Appuie à nouveau en l’air pour le double saut.' : '';
   }
 
   private emitHud(): void {
@@ -1615,6 +1770,9 @@ export class RunScene extends Phaser.Scene {
           ? this.getUndergroundBoostDistance()
           : this.getNextGoalDistance();
     const hud: HudState = {
+      hint: this.getRouteHint(snap),
+      barkCooldown: this.barkCooldown,
+      comboTime: this.comboTime,
       flair: this.flair,
       distance: this.stats.distance,
       combo: this.stats.combo,
@@ -2073,7 +2231,7 @@ export class RunScene extends Phaser.Scene {
     }
   }
 
-  private finishRun(): void {
+  private finishRun(finishReason: RunSummary['finishReason'] = 'fall'): void {
     if (this.ended) {
       return;
     }
@@ -2081,23 +2239,22 @@ export class RunScene extends Phaser.Scene {
     this.ended = true;
     const finishedUnderground = this.phase === 'underground' || this.phase === 'falling';
     this.phase = 'gameOver';
-    const finishReason: RunSummary['finishReason'] = 'fall';
-    this.titan.knockOut();
-    soundSystem.finish();
-    this.game.events.emit(GameEvents.Message, {
-      title: finishedUnderground ? 'Chute sous le souterrain' : 'Chute dans le vide',
-      body: finishedUnderground
-        ? 'La seconde chance est ratee : attrape le boost cyan avant le prochain trou.'
-        : 'Saute plus tot ou garde un peu de rocket pour corriger la prochaine trajectoire.',
-    });
+    if (finishReason === 'finish') {
+      soundSystem.milestone();
+    } else {
+      this.titan.knockOut();
+      soundSystem.finish();
+      this.game.events.emit(GameEvents.Message, {
+        title: finishedUnderground ? 'Chute sous le souterrain' : 'Chute dans le vide',
+        body: finishedUnderground
+          ? 'Attrape le boost cyan pour remonter.'
+          : 'Garde de la rocket pour le prochain saut.',
+      });
+    }
     const summary: RunSummary = saveSystem.recordRun(this.stats, this.seed, finishReason);
     this.game.events.emit(GameEvents.SaveChanged, saveSystem.getSnapshot());
-    const showResult = () => {
-      this.game.events.emit(GameEvents.RunFinished, summary);
-      this.scene.start('ResultScene', { summary });
-    };
-
-    showResult();
+    this.game.events.emit(GameEvents.RunFinished, summary);
+    this.scene.start('ResultScene', { summary });
   }
 
   private restartRun(seed: string): void {
@@ -2109,6 +2266,10 @@ export class RunScene extends Phaser.Scene {
 
   private createStats(): RunStats {
     return {
+      courseIndex: this.registry.get('courseIndex') ?? 0,
+      elapsed: 0,
+      perfects: 0,
+      dodges: 0,
       distance: 0,
       maxSpeed: 0,
       jumps: 0,

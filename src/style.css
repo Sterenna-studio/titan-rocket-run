@@ -79,6 +79,8 @@ body:not(.playing) .live,body:not(.playing) #message { display:none }
 .playing #settings { display:none }
 #message { text-align:center; padding-top:14px; font-size:14px }
 #message b { color:var(--gold) }
+#routeHint { text-align:center; font-size:14px; padding:14px 8px; line-height:1.55; color:#ffe07a; font-weight:700 }
+body:not(.playing) #routeHint,#routeHint:empty,#routeHint:not(:empty) + #message { display:none }
 .hud,#flair,.touchControls { position:absolute; left:2%; top:4%; font-size:clamp(10px,1.3cqw,16px); font-weight:bold }
 .hud>div { display:flex; gap:8px; align-items:center }
 .hud label { width:4em }
@@ -153,4 +155,37 @@ input { width:100px }
 .gameShell:fullscreen #titleScreen { max-width:min(100%,235vh); margin:auto }
 @media(orientation:portrait) {
  .gameShell:fullscreen #titleScreen { height:106vw; margin:auto }
+}
+.playing #routes,.results #routes { display:none }
+#courseList { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin:18px 0 12px }
+#courseList button { background:var(--panel); padding:14px; flex-direction:column; gap:4px }
+#courseList button[aria-pressed=true] { border-color:var(--gold); background:#342839; color:var(--gold) }
+#courseList b { color:var(--gold); margin-left:6px; letter-spacing:2px }
+#objective,#resCourse { text-align:center; font-size:14px; line-height:1.55; color:#d5d3ed }
+#resCourse { margin:0 0 12px }
+#nextCourse { color:var(--gold) }
+#bark { color:#80ebfb; min-width:6em }
+.depleted { opacity:.55 }
+[data-key=dive] { color:#ffb6ec }
+@media(max-width:780px) {
+  #courseList { grid-template-columns:repeat(2,1fr); gap:6px; margin:10px 0 }
+  #courseList button { font-size:14px; padding:8px }
+  #objective { font-size:12px }
+  .touchActions,.resButtons { gap:4px }
+  .touchActions button { padding:10px 6px; font-size:clamp(10px,3vw,14px) }
+  #bark { min-width:5em }
+  .resButtons button { font-size:13px; padding:10px 7px }
+}
+#chain { position:absolute; top:2%; right:2%; width:18%; height:5px; background:#fff3; border-radius:8px; overflow:hidden }
+#chain span { display:block; height:100%; background:var(--gold) }
+#breakMenu { position:absolute; inset:0; display:grid; place-content:center; text-align:center; background:#100e29e8; gap:10px; padding:10px }
+#breakMenu strong { font-size:clamp(18px,3cqw,38px); color:var(--gold) }
+#pauseHint { font-size:clamp(12px,1.5cqw,18px) }
+@media(max-width:600px) {
+  #chain { top:2%; width:22%; height:3px }
+  .touchActions { gap:3px }
+  #breakMenu button { font-size:12px; padding:8px 6px }
+}
+@media(min-width:1000px) and (pointer:fine) {
+  .touchBtn::after { content:attr(data-shortcut); color:#ddd9fc; background:#15122c; padding:2px 6px; border-radius:4px; font-size:12px }
 }

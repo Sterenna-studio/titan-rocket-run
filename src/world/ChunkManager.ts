@@ -1,3 +1,4 @@
+import { buildCourse, type Course } from './Courses';
 import { GAME_WIDTH, GROUND_Y, WORLD_AHEAD, WORLD_BEHIND } from '../game/constants';
 import type { PlatformData, WorldEntity } from '../types/game';
 import { DifficultyCurve } from './DifficultyCurve';
@@ -11,7 +12,7 @@ export class ChunkManager {
   private readonly platformList: PlatformData[] = [];
   private readonly entityList: WorldEntity[] = [];
 
-  constructor(seed: string | number = Date.now()) {
+  constructor(seed: string | number = Date.now(), private readonly course?: Course) {
     this.generator = new PlatformGenerator(seed, new DifficultyCurve());
     this.reset(seed);
   }
@@ -38,13 +39,19 @@ export class ChunkManager {
       kind: 'start',
     });
     this.entityList.splice(0, this.entityList.length);
-    this.ensure(0);
+    if (this.course) {
+      const route = buildCourse(this.course, this.platformList[0]);
+      this.platformList.splice(0, 1, ...route.platforms);
+      this.entityList.push(...route.entities);
+    } else {
+      this.ensure(0);
+    }
   }
 
   ensure(cameraX: number, viewportWidth = GAME_WIDTH): void {
     const target = cameraX + viewportWidth + WORLD_AHEAD;
 
-    while (this.furthestX < target) {
+    while (!this.course && this.furthestX < target) {
       const previous = this.getLastMainPlatform();
       const platform = this.generator.nextPlatform(previous, this.nextPlatformId);
       this.nextPlatformId += 1;

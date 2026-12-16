@@ -47,6 +47,8 @@ export class PlatformGenerator {
       w: width,
       h: kind === 'path' ? 28 + this.random() * 10 : kind === 'ramp' ? 48 + this.random() * 16 : 34 + this.random() * 18,
       kind,
+      target: kind === 'normal' && id % 3 === 1,
+      spring: kind === 'path' && id % 2 === 0,
     };
   }
 
@@ -69,7 +71,7 @@ export class PlatformGenerator {
           : this.random() < (platform.kind === 'path' ? difficulty.floatingBoneChance * 0.58 : difficulty.floatingBoneChance);
       entities.push({
         type: 'bone',
-        x: platform.x + 55 + this.random() * Math.max(60, platform.w - 110),
+        x: platform.x + platform.w * (i + 1) / (boneCount + 1),
         y: platform.y - (floating ? 118 + this.random() * (platform.kind === 'bonus' ? 44 : 72) : 62),
         r: 19,
         value: platform.kind === 'bonus' ? 7 : floating ? 5 : 3,
@@ -159,7 +161,7 @@ export class PlatformGenerator {
   }
 
   private createObstacle(platform: PlatformData, difficulty: number): EntityDraft | undefined {
-    if (platform.id < 4 || platform.w < 270 || platform.kind === 'boost' || platform.kind === 'ramp' || platform.kind === 'bonus') {
+    if (platform.id < 4 || platform.spring || platform.target || platform.w < 270 || platform.kind === 'boost' || platform.kind === 'ramp' || platform.kind === 'bonus') {
       return undefined;
     }
 

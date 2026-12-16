@@ -45,6 +45,7 @@
         <div id="resultScreen" class="card hidden">
               <img class="rest" data-frame="assets/titan/sit_rest/sit_rest_01.png" alt="" />
               <h2 id="resTitle">Course terminée</h2>
+              <div id="resCourse"></div>
               <div class="stats">
                 <div class="stat score"><b id="resScore">0</b><label>Score arcade</label></div>
                 <div class="stat"><b id="resDist">0 m</b><label>Distance</label></div>
@@ -53,7 +54,7 @@
                 <div class="stat"><b id="resBones">0</b><label>Os ramassés</label></div>
                 <div class="stat"><b id="resLandings">0</b><label>Atterrissages</label></div>
                 <div class="stat"><b id="resOverdrives">0</b><label>Overdrives</label></div>
-                <div class="stat"><b id="resSignals">0</b><label>Signaux</label></div>
+                <div class="stat"><b id="resSignals">0</b><label>Combo max</label></div>
                 <div class="stat reward"><b id="resReward">+0</b><label>Os gagnés</label></div>
               </div>
               <p id="resBadge" class="badge hidden"></p>
@@ -66,6 +67,7 @@
               </form>
               <div class="resButtons">
                 <button id="homeBtn">Accueil</button>
+                <button id="nextCourse" hidden>Suite →</button>
                 <button id="retryBtn" class="cta" type="button">Rejouer (R)</button>
               </div>
             </div>
@@ -81,15 +83,32 @@
             <div class="touchActions" aria-label="Actions">
               <button type="button" class="touchBtn touchJump" data-key="space">Saut</button>
               <button type="button" class="touchBtn touchRocket" data-key="shift">Rocket</button>
+              <button type="button" class="touchBtn" data-key="dive">Plonger</button>
+              <button type="button" class="touchBtn" id="bark" data-key="bark">Aboyer</button>
               <button type="button" class="touchBtn touchPause" data-key="pause">Pause</button>
             </div>
           </div>
 
 
         <strong id="flair" hidden></strong>
+        <div id="chain" hidden><span></span></div>
+        <div id="breakMenu" hidden>
+          <strong>Pause</strong>
+          <div id="pauseHint"></div>
+          <div class="resButtons">
+            <button id="leave">Accueil</button>
+            <button id="restart">Recommencer</button>
+            <button id="resume" class="cta">Reprendre</button>
+          </div>
+        </div>
       </div>
       <button id="full" aria-label="Plein écran" title="Plein écran"><svg aria-hidden="true"><use href="#i-full"/></svg></button>
     </section>
+    <section id="routes" aria-label="Choisir le parcours">
+      <div id="courseList"></div>
+      <div id="objective"></div>
+    </section>
+    <div id="routeHint"></div>
     <div id="message"></div>
     <nav aria-label="Progression">
       <button data-panel="missions" aria-pressed="true"><svg aria-hidden="true"><use href="#i-target"/></svg> Missions</button>
@@ -104,19 +123,21 @@
   <dialog id="controls">
     <form method="dialog"><button aria-label="Fermer">×</button></form>
     <h2>Commandes</h2>
-    <p>Titan court tout seul. Saute une deuxième fois en l’air ou utilise la rocket pour franchir les trous. Tous les quatre points de combo, le flair de Titan attire les os pendant trois secondes. Si un obstacle se présente, Titan aboie et l’écarte en consommant son flair.</p>
+    <p>Titan court tout seul. Saute une deuxième fois en l’air ou utilise la rocket pour franchir les trous. Le combo expire après 2,2 secondes sans prise. Tous les quatre points, le flair attire les os pendant 1,5 seconde s’il est disponible. Il se recharge en quatre secondes. Aboie avant un obstacle pour le faire disparaître contre 25 % de rocket. En l’air, plonge sur les chevrons jaunes pour récupérer 35 %. Les chevrons roses sont des tremplins.</p>
     <div id="controlConfig" class="controlConfig">
           <button class="bindBtn" type="button" data-action="left"><span>Gauche</span><b data-bind-label="left">A / Q / ←</b></button>
           <button class="bindBtn" type="button" data-action="right"><span>Droite</span><b data-bind-label="right">D / →</b></button>
           <button class="bindBtn" type="button" data-action="jump"><span>Saut</span><b data-bind-label="jump">Espace</b></button>
           <button class="bindBtn" type="button" data-action="rocket"><span>Rocket</span><b data-bind-label="rocket">Shift</b></button>
+          <button class="bindBtn" type="button" data-action="dive"><span>Plonger</span><b data-bind-label="dive">S</b></button>
+          <button class="bindBtn" type="button" data-action="bark"><span>Aboyer</span><b data-bind-label="bark">E</b></button>
           <button class="bindBtn" type="button" data-action="pause"><span>Pause</span><b data-bind-label="pause">P / Esc</b></button>
           <button class="bindBtn" type="button" data-action="restart"><span>Relancer</span><b data-bind-label="restart">R</b></button>
           <button id="controlReset" class="ghostBtn compact" type="button">Touches par défaut</button>
         </div>
 
 
-    <p>Manette · Stick gauche pour diriger, A pour sauter, RB pour accélérer et Start pour la pause.</p>
+    <p>Manette · Stick gauche pour diriger, A pour sauter, RB pour accélérer X pour aboyer, bas pour plonger et Start pour la pause.</p>
     <a href="asset-browser.html">Animations de Titan</a>
     <button id="resetSave">Réinitialiser la progression</button>
   </dialog>

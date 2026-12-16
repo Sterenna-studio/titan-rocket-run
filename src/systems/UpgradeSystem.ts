@@ -52,7 +52,7 @@ export class UpgradeSystem {
       airDrag: 0.042 + level('cape') * 0.003,
       gravityScale: 1 - level('cape') * 0.012 - level('suit') * 0.05,
       rocketPush: 840 + level('rocket') * 92,
-      rocketLift: 70 + level('rocket') * 8,
+      rocketLift: 900 + level('rocket') * 45,
     };
   }
 

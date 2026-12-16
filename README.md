@@ -32,11 +32,19 @@ En dev, ouvrir l'URL affichée par Vite. Le jeu principal est sur `index.html` e
 
 Le workflow OVH installe les dépendances avec `npm ci`, lance `npm run build`, puis publie uniquement `dist/`. Vite utilise des chemins relatifs (`base: './'`) pour que le bundle fonctionne aussi quand le jeu est servi depuis un sous-dossier comme `/titan-rocket-run/`. Les assets copiés sans hash (`assets/titan_manifest.json` et PNG) reçoivent un `?v=` explicite via `src/game/cacheBust.ts`, basé sur `GITHUB_SHA` en CI ou `VITE_ASSET_CACHE_VERSION` si défini.
 
+## Parcours et étoiles
+
+Le menu propose trois parcours fixes et un mode infini. Les Remparts introduisent les sauts courts, la Canopée les tremplins et les voies hautes, les Mégalithes les grands sauts et les obstacles rapprochés. Le parcours est identique à chaque tentative. Le mode infini reste généré à partir d’une graine et garde les signaux bretons.
+
+Chaque parcours accorde une étoile pour l’arrivée, une pour la collecte et une pour le chrono. Seules les courses terminées au drapeau valident les étoiles. Le meilleur temps et la réussite de la collecte sont conservés séparément. La pause arrête le chrono de jeu. Abandonner depuis la pause annule les gains de la tentative.
+
+Les sections et les seuils sont définis dans `src/world/Courses.ts`. Sur les chevrons roses, laisse Titan courir jusqu’au bord pour rebondir. Les plateformes hautes rapportent des os plus précieux. Une chute ouvre une voie de rattrapage dont la distance est validée au retour en surface.
+
 ## Missions et flair de Titan
 
 Trois missions suivent les meilleures performances réalisées sur une seule course. La distance, les os ramassés et le combo ont chacun quatre paliers. Chaque palier rapporte une seule fois 30, 60, 90 ou 120 os. Les bonus sont inclus dans le total du bilan et exclus du score arcade. Le bouton Accueil permet de revenir au départ chargé.
 
-Les signaux et le boost souterrain ajoutent deux points de combo chacun. Seuls les os ramassés comptent pour la mission de collecte. Chaque multiple de quatre franchi active le flair de Titan pendant trois secondes. Il attire les os dans un rayon de 250 pixels de jeu. Le premier obstacle rencontré consomme le flair et déclenche un aboiement qui protège le combo.
+Les signaux et le boost souterrain ajoutent deux points de combo chacun. Seuls les os ramassés comptent pour la mission de collecte. Le combo expire après 2,2 secondes sans prise et se brise sur un choc ou une chute. Chaque multiple de quatre peut activer le flair de Titan pendant 1,5 seconde, avec quatre secondes de recharge. Il attire les os dans un rayon de 195 pixels.
 
 La sauvegarde V1 conserve les achats et records existants. Les missions démarrent à zéro à la première ouverture de cette version. Le classement reste local au navigateur.
 
@@ -47,22 +55,23 @@ Les tests de progression et de collecte utilisent le chargeur TypeScript de Vite
 - Titan avance automatiquement : la run commence directement.
 - `A` / `D` ou flèches gauche/droite : correction légère de trajectoire.
 - `Espace` : charge le depart au menu, puis saut avec air-jump pendant la run.
-- `Shift` : boost rocket court, au sol comme en l'air.
+- `Shift` accélère et prolonge le vol en réduisant la gravité.
+- `S` ou `↓` déclenche une plongée. Vise les chevrons jaunes pour gagner 12 os, deux points de combo et 35 % de carburant.
+- `E` déclenche un aboiement en échange de 25 % de carburant, avec 1,25 seconde de recharge. Chaque obstacle écarté rapporte 6 os et un point de combo.
 - `P` / `Esc` : pause, avec reprise sans quitter la run.
 - `R` : relancer la run avec la même seed.
-- Panneau `Commandes` : remap clavier persistant pour gauche, droite, saut, rocket, pause et retry.
-- Manette : stick gauche / d-pad pour corriger, `A` / bouton bas pour sauter, `RB` / `RT` pour la rocket, `Start` pour pause.
-- En tactile : boutons `Saut`, `Rocket` et `Pause`.
+- Panneau `Commandes` : remap clavier persistant pour gauche, droite, saut, rocket, plongée, aboiement, pause et relance.
+- Manette : stick gauche / d-pad pour corriger, `A` / bouton bas pour sauter, `RB` / `RT` pour la rocket, `X` pour aboyer, bas pour plonger et `Start` pour la pause.
+- En tactile : boutons `Saut`, `Rocket`, `Plonger`, `Aboyer` et `Pause`.
 - Chute sous la piste : vraie transition vers le souterrain de rattrapage, puis game over si Titan retombe.
 - Les os donnent des bonus, montent le combo et rendent un peu de rocket.
-- Les plateformes restent sur une route basse et lisible ; la difficulté vient surtout du timing des gaps.
 - Les upgrades renforcent la vitesse automatique, les sauts, le contrôle en l'air, l'amorti et la rocket.
 - Des lieux fixes déclenchent une mini-histoire avec récompenses immédiates : os, rocket, boost de vitesse, bannière et balise lumineuse.
 - Les combos rendent les os plus rentables toutes les 4 prises, tant que Titan garde son elan.
 
 Le feeling inclut coyote time, jump buffer, saut variable, air control léger et caméra avec anticipation vers l'avant.
 
-## Direction V1
+## Historique de la V1
 
 La guideline de progression gameplay est dans [`docs/v1-gameplay-guideline.md`](docs/v1-gameplay-guideline.md). Elle cadre les prochaines etapes : seconde chance souterraine, lancement charge court, biomes bretons, obstacles vivants, distorsion de vitesse, controles configurables, manette et mobile.
 

@@ -32,6 +32,8 @@ export class TitanController {
   private currentAnimation: TitanAnimationName = 'idle';
   private rotation = 0;
   private speedBonus = 0;
+  private diving = false;
+  private lastSpringId = -1;
   private speedStretch = 0;
   private landingSquash = 0;
   private launchWobble = 0;
@@ -50,6 +52,8 @@ export class TitanController {
   reset(stats: PlayerStats): void {
     this.stats = stats;
     this.state = this.createInitialState(stats);
+    this.diving = false;
+    this.lastSpringId = -1;
     this.facing = 1;
     this.rotation = 0;
     this.speedBonus = 0;
@@ -67,6 +71,13 @@ export class TitanController {
     let boostPad = false;
     let bounceUsed = false;
 
+    this.speedBonus = Math.max(0, this.speedBonus - dt * 75);
+    if (!wasGrounded && input.dive) {
+      this.diving = true;
+      this.state.vy = Math.max(this.state.vy, 1060);
+      this.state.vx *= 0.84;
+    }
+
     this.state.hurt = Math.max(0, this.state.hurt - dt);
     this.state.invuln = Math.max(0, this.state.invuln - dt);
     this.speedStretch = Math.max(0, this.speedStretch - dt * 3.2);
@@ -76,12 +87,12 @@ export class TitanController {
     this.facing = 1;
     this.applyRunnerSpeed(dt, input);
 
-    if (input.rocket && this.state.rocketFuel > 0) {
+    if (!this.diving && input.rocket && this.state.rocketFuel > 0) {
       this.state.vx += this.stats.rocketPush * dt;
       if (!this.state.grounded) {
         this.state.vy -= this.stats.rocketLift * dt;
       }
-      this.state.rocketFuel = Math.max(0, this.state.rocketFuel - 48 * dt);
+      this.state.rocketFuel = Math.max(0, this.state.rocketFuel - 68 * dt);
       rocketUsed = true;
       this.speedStretch = Math.max(this.speedStretch, 0.065);
     } else if (this.state.grounded) {
@@ -91,7 +102,7 @@ export class TitanController {
     this.state.vx = clamp(
       this.state.vx,
       this.stats.startVelocity * 0.62,
-      this.stats.topSpeed + 420 + this.speedBonus,
+      this.stats.topSpeed + 290 + this.speedBonus * 0.42,
     );
 
     const prevY = this.state.y;
@@ -99,9 +110,26 @@ export class TitanController {
     this.state.vy = Math.min(this.state.vy, 1180);
     this.state.x += this.state.vx * dt;
     this.state.y += this.state.vy * dt;
+    if (this.state.y < 0) {
+      this.state.y = 0;
+      this.state.vy = Math.max(0, this.state.vy);
+    }
 
     const impactVy = this.state.vy;
     const collision = this.collidePlatforms(prevY, platforms, wasGrounded);
+    const pad = collision.platform;
+    const spring = Boolean(pad?.spring && this.lastSpringId !== pad.id && this.state.x >= pad.x + pad.w - 200);
+    const perfect = Boolean(collision.landed && this.diving && pad?.target &&
+      Math.abs(this.state.x - pad.x - pad.w / 2) <= pad.w * 0.22);
+    if (pad) this.diving = false;
+    if (spring && pad) {
+      this.lastSpringId = pad.id;
+      this.state.grounded = false;
+      this.state.vy = -920;
+      this.state.vx = Math.max(665, this.state.vx);
+      this.state.coyote = 0;
+      this.play('jump', true);
+    }
     boostPad = collision.boostPad;
     if (boostPad && Math.abs(this.state.vx) < this.stats.topSpeed * 0.96) {
       this.state.vx += 190;
@@ -113,12 +141,12 @@ export class TitanController {
       this.landingSquash = Math.max(this.landingSquash, clamp((impactVy - 280) / 760, 0.08, 1));
     }
 
-    if (collision.landed && input.jumpHeld && this.stats.bouncePower > 0 && impactVy > 360) {
+    if (!spring && !perfect && collision.landed && input.jumpHeld && this.stats.bouncePower > 0 && impactVy > 360) {
       this.rebound(impactVy);
       bounceUsed = true;
     }
 
-    if (!this.state.grounded && wasGrounded) {
+    if (!spring && !this.state.grounded && wasGrounded) {
       this.setCoyote(0.11);
     } else if (!this.state.grounded) {
       this.setCoyote(Math.max(0, this.state.coyote - dt));
@@ -129,6 +157,8 @@ export class TitanController {
 
     return {
       landed: collision.landed,
+      perfect,
+      spring,
       boostPad,
       rocketUsed,
       bounceUsed,
@@ -142,6 +172,7 @@ export class TitanController {
       return false;
     }
 
+    this.diving = false;
     this.state.grounded = false;
     this.state.coyote = 0;
     if (!groundJump) {
@@ -163,8 +194,8 @@ export class TitanController {
   }
 
   collectBone(value: number): void {
-    this.state.rocketFuel = Math.min(this.stats.rocketMax, this.state.rocketFuel + 9);
-    this.state.vx += 18 + value;
+    this.state.rocketFuel = Math.min(this.stats.rocketMax, this.state.rocketFuel + 5);
+    this.state.vx += 6 + value;
   }
 
   awardRunReward(rocketPercent: number, speedBoost: number): void {
@@ -234,6 +265,7 @@ export class TitanController {
     invuln = 0.7,
     speedBonus = 0,
   ): void {
+    this.diving = false;
     this.state.x = x;
     this.state.y = platformY - this.state.h;
     this.state.vx = Math.max(velocityX, this.stats.startVelocity * 0.72);
@@ -293,7 +325,7 @@ export class TitanController {
     };
   }
 
-  private collidePlatforms(prevY: number, platforms: PlatformData[], wasGrounded: boolean): { landed: boolean; boostPad: boolean } {
+  private collidePlatforms(prevY: number, platforms: PlatformData[], wasGrounded: boolean): { landed: boolean; boostPad: boolean; platform?: PlatformData } {
     this.state.grounded = false;
     const prevBottom = prevY + this.state.h;
     const bottom = this.state.y + this.state.h;
@@ -320,6 +352,7 @@ export class TitanController {
         }
 
         return {
+          platform,
           landed: !wasGrounded,
           boostPad: platform.kind === 'boost' || platform.kind === 'ramp',
         };
@@ -347,6 +380,9 @@ export class TitanController {
       this.stats.topSpeed,
     );
 
+    if (!input.rocket && this.state.vx > target) {
+      this.state.vx = Math.max(target, this.state.vx - (input.left ? 630 : 115) * dt);
+    }
     if (this.state.grounded) {
       const blend = Math.min(1, dt * 3.8);
       if (target > this.state.vx || input.left) {
@@ -364,6 +400,14 @@ export class TitanController {
     this.state.vx *= 1 - this.stats.airDrag * dt;
   }
 
+  spendBarkFuel(): boolean {
+    const cost = this.stats.rocketMax * 0.25;
+    if (this.state.rocketFuel < cost) return false;
+    this.state.rocketFuel -= cost;
+    this.bark();
+    return true;
+  }
+
   bark(): void {
     this.play('bark_energy_blast', true);
   }
@@ -376,7 +420,7 @@ export class TitanController {
     if (this.currentAnimation === 'bark_energy_blast' && this.sprite.anims.isPlaying) return;
 
     if (!this.state.grounded) {
-      this.rotation = clamp(this.state.vy / 1400, -0.2, 0.42);
+      this.rotation = this.diving ? 0.72 : clamp(this.state.vy / 1400, -0.2, 0.42);
       this.play('jump');
       return;
     }

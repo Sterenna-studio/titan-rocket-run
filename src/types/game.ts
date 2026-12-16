@@ -1,3 +1,4 @@
+import type { MedalRecord } from '../world/Courses';
 import type { MissionProgress } from '../systems/Missions';
 
 export type UpgradeId = 'shoes' | 'ramp' | 'bounce' | 'rocket' | 'missile' | 'cape' | 'start' | 'suit';
@@ -21,6 +22,7 @@ export interface SaveData {
   best: number;
   runs: number;
   progress: MissionProgress;
+  medals: Record<number, MedalRecord>;
   welcomeSeen: boolean;
   lastMilestone: string;
   milestones: Record<string, boolean>;
@@ -58,6 +60,8 @@ export interface InputState {
   right: boolean;
   rocket: boolean;
   jumpHeld: boolean;
+  dive: boolean;
+  bark: boolean;
 }
 
 export interface PlatformData {
@@ -67,6 +71,8 @@ export interface PlatformData {
   w: number;
   h: number;
   kind: PlatformKind;
+  spring?: boolean;
+  target?: boolean;
 }
 
 export interface WorldEntity {
@@ -95,6 +101,8 @@ export interface PlayerStepResult {
   rocketUsed: boolean;
   bounceUsed: boolean;
   impactSpeed: number;
+  perfect: boolean;
+  spring: boolean;
 }
 
 export interface PlayerSnapshot {
@@ -115,6 +123,10 @@ export interface PlayerSnapshot {
 export type ObstacleEntity = WorldEntity & { type: ObstacleEntityKind };
 
 export interface RunStats {
+  courseIndex: number;
+  elapsed: number;
+  perfects: number;
+  dodges: number;
   distance: number;
   maxSpeed: number;
   jumps: number;
@@ -135,7 +147,8 @@ export interface RunSummary extends RunStats {
   isRecord: boolean;
   badge: string;
   seed: string;
-  finishReason: 'fall';
+  finishReason: 'fall' | 'finish';
+  stars: number;
 }
 
 export interface LeaderboardEntry {
@@ -149,7 +162,10 @@ export interface LeaderboardEntry {
 }
 
 export interface HudState {
+  hint: string;
   flair: number;
+  barkCooldown: number;
+  comboTime: number;
   distance: number;
   combo: number;
   speedPercent: number;
@@ -167,7 +183,7 @@ export interface UiMessage {
 }
 
 export interface VirtualInput {
-  key: 'a' | 'd' | 'space' | 'shift' | 'pause' | 'r';
+  key: 'a' | 'd' | 'space' | 'shift' | 'bark' | 'dive' | 'pause' | 'r';
   down: boolean;
 }
 

@@ -1,3 +1,4 @@
+import { courses, courseLength, starCount } from './world/Courses';
 import { missions, rewardForTier } from './systems/Missions';
 import Phaser from 'phaser';
 import './style.css';
@@ -65,9 +66,48 @@ let scoreSubmitted = false;
 let resultAnimationId: number | null = null;
 let pendingControlAction: ControlAction | null = null;
 
+let courseIndex = 0;
+function selectCourse(index: number): void {
+  courseIndex = index;
+  game.registry.set('courseIndex', index);
+  renderCourses(saveSystem.getSnapshot());
+}
+
+function renderCourses(save: SaveData): void {
+  byId('courseList').replaceChildren(...[...courses, null].map((course, index) => {
+    const button = document.createElement('button');
+    const record = save.medals[index];
+    const stars = course ? starCount(course, record) : 0;
+    button.setAttribute('aria-pressed', String(index === courseIndex));
+    button.dataset.course = String(index);
+    button.innerHTML = course
+      ? `<span>${index + 1} · ${course.name}</span><small>${courseLength(course)} m <b>${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</b></small>`
+      : '<span>∞ Infini</span><small>Piste aléatoire</small>';
+    button.onclick = () => selectCourse(index);
+    return button;
+  }));
+  const course = courses[courseIndex];
+  const best = save.medals[courseIndex];
+  byId('objective').textContent = course
+    ? `★ Arrivée   ·   ★ ${course.bones} os   ·   ★ ${course.seconds} s${best ? '   ·   Record ' + best.time.toFixed(2) + ' s' : ''}   —   ${course.hint}`
+    : 'Tiens le plus longtemps possible. Chaque nouveau départ génère une piste différente.';
+}
+
+byId('nextCourse').onclick = () => {
+  selectCourse(courseIndex + 1);
+  requestStart();
+};
+
 renderLeaderboard();
 renderSave(saveSystem.getSnapshot());
 renderControlBindings();
+byId('leave').onclick = () => game.scene.getScene('RunScene').scene.start('MenuScene');
+byId('restart').onclick = () => game.events.emit(GameEvents.VirtualInput, { key: 'r', down: true });
+byId('resume').onclick = () => game.events.emit(GameEvents.VirtualInput, { key: 'pause', down: true });
+game.events.on(GameEvents.PauseChanged, (paused: boolean) => {
+  byId('breakMenu').hidden = !paused;
+  byId('pauseHint').textContent = courses[courseIndex]?.hint ?? 'Enchaîne les prises pour conserver ton combo.';
+});
 const controls = byId('controls') as HTMLDialogElement;
 const shell = document.querySelector<HTMLElement>('.gameShell')!;
 byId('settings').onclick = () => controls.showModal();
@@ -152,8 +192,10 @@ function requestStart(): void {
 
 function showTitle(): void {
   byId('playLabel').textContent = 'Jouer';
+  document.body.classList.remove('results', 'playing');
   ui.playBtn.disabled = false;
   ui.homeBtn.blur();
+  byId('breakMenu').hidden = true;
   ui.overlay.scrollTop = 0;
   ui.overlay.classList.remove('isResult');
   ui.titleScreen.classList.remove('hidden');
@@ -162,6 +204,8 @@ function showTitle(): void {
 }
 
 function hideOverlay(): void {
+  byId('breakMenu').hidden = true;
+  document.body.classList.remove('results');
   document.body.classList.add('playing');
   ui.overlay.classList.remove('isResult');
   ui.overlay.classList.add('hidden');
@@ -179,6 +223,7 @@ function showResult(summary: RunSummary): void {
   }
 
   document.body.classList.remove('playing');
+  document.body.classList.add('results');
   latestSummary = summary;
   scoreSubmitted = false;
   renderSave(saveSystem.getSnapshot());
@@ -187,7 +232,16 @@ function showResult(summary: RunSummary): void {
   ui.titleScreen.classList.add('hidden');
   ui.resultScreen.classList.remove('hidden');
   ui.overlay.classList.remove('hidden');
-  ui.resTitle.textContent = summary.isRecord ? 'Nouveau record !' : 'Course terminée';
+  const course = courses[summary.courseIndex];
+  const won = summary.finishReason === 'finish';
+  byId('nextCourse').hidden = !won || !courses[courseIndex + 1];
+  ui.resTitle.textContent = won ? `${course.name} · ${'★'.repeat(summary.stars)}${'☆'.repeat(3 - summary.stars)}`
+    : course ? 'Chute · ' + course.name : summary.isRecord ? 'Nouveau record !' : 'Course terminée';
+  byId('resCourse').textContent = [
+    course ? `${summary.elapsed.toFixed(2)} / ${course.seconds} s · ${summary.pickups} / ${course.bones} os` : '',
+    won ? 'Arrivée +50 os' : '',
+    `Plongées parfaites ×${summary.perfects} · Obstacles écartés ×${summary.dodges}`,
+  ].filter(Boolean).join(' · ');
   ui.resBadge.classList.add('hidden');
   ui.scoreForm.classList.add('hidden');
   ui.scoreSubmit.textContent = 'Inscrire';
@@ -211,7 +265,7 @@ function animateResult(summary: RunSummary): void {
 
     resultAnimationId = null;
     renderResultProgress(summary, 1);
-    const badge = [summary.badge, `Combo ×${summary.bestCombo}`].filter(Boolean).join(' · ');
+    const badge = summary.badge;
     ui.resBadge.textContent = [badge, summary.missionBonus ? `Missions +${summary.missionBonus} os inclus` : ''].filter(Boolean).join(' · ');
     ui.resBadge.classList.toggle('hidden', !ui.resBadge.textContent);
     ui.scoreForm.classList.remove('hidden');
@@ -230,11 +284,18 @@ function renderResultProgress(summary: RunSummary, progress: number): void {
   ui.resBones.textContent = `${Math.round(summary.pickups * progress)} (+${Math.round(summary.bonusBones * progress)})`;
   ui.resLandings.textContent = `${Math.round(summary.landed * progress)}`;
   ui.resOverdrives.textContent = `${Math.round(summary.overdrives * progress)}`;
-  ui.resSignals.textContent = `${Math.round(summary.storyEvents * progress)}`;
+  ui.resSignals.textContent = `×${Math.round(summary.bestCombo * progress)}`;
   ui.resReward.textContent = `+${Math.round(summary.reward * progress)}`;
 }
 
 function updateHud(hud: HudState): void {
+  const hint = byId('routeHint');
+  if (hint.textContent !== hud.hint) hint.textContent = hud.hint;
+  const bark = byId('bark');
+  bark.classList.toggle('depleted', hud.rocketPercent < 25 || hud.barkCooldown > 0);
+  bark.textContent = hud.barkCooldown > 0 ? hud.barkCooldown.toFixed(1) + ' s' : 'Aboyer';
+  byId('chain').hidden = !hud.combo;
+  (byId('chain').firstElementChild as HTMLElement).style.width = `${hud.comboTime / 2.2 * 100}%`;
   const flair = byId('flair');
   flair.hidden = hud.flair <= 0;
   flair.textContent = `Flair de Titan · ${Math.ceil(hud.flair)} s`;
@@ -253,6 +314,7 @@ function renderMessage(message: UiMessage): void {
 }
 
 function renderSave(save: SaveData): void {
+  renderCourses(save);
   ui.best.textContent = `${save.best.toFixed(1)} m`;
   ui.coins.textContent = `${save.coins}`;
   ui.runs.textContent = `${save.runs} course${save.runs > 1 ? 's' : ''}`;
@@ -318,6 +380,11 @@ function bindControlConfig(): void {
 
 function renderControlBindings(): void {
   byId('jumpLabel').textContent = controlSettings.getLabel('jump');
+  document.querySelectorAll<HTMLButtonElement>('.touchBtn').forEach(button => {
+    const key = button.dataset.key;
+    const action = getControlAction(key === 'space' ? 'jump' : key === 'shift' ? 'rocket' : key);
+    if (action) button.dataset.shortcut = controlSettings.getBindings()[action][0]?.label ?? '';
+  });
   ui.retryBtn.textContent = `Rejouer (${controlSettings.getLabel('restart')})`;
   document.querySelectorAll<HTMLButtonElement>('.bindBtn[data-action]').forEach((button) => {
     const action = getControlAction(button.dataset.action);
@@ -334,7 +401,7 @@ function renderControlBindings(): void {
 }
 
 function getControlAction(value: string | undefined): ControlAction | undefined {
-  if (value === 'left' || value === 'right' || value === 'jump' || value === 'rocket' || value === 'pause' || value === 'restart') {
+  if (value === 'left' || value === 'right' || value === 'jump' || value === 'rocket' || value === 'bark' || value === 'dive' || value === 'pause' || value === 'restart') {
     return value;
   }
 
@@ -347,6 +414,8 @@ function getControlActionLabel(action: ControlAction): string {
     right: 'Droite',
     jump: 'Saut',
     rocket: 'Rocket',
+    dive: 'Plonger',
+    bark: 'Aboyer',
     pause: 'Pause',
     restart: 'Retry',
   }[action];
@@ -461,6 +530,8 @@ function bindTouchControls(): void {
     d: 'd',
     space: 'space',
     shift: 'shift',
+    dive: 'dive',
+    bark: 'bark',
     pause: 'pause',
     r: 'r',
   };

@@ -1,4 +1,4 @@
-export type ControlAction = 'left' | 'right' | 'jump' | 'rocket' | 'pause' | 'restart';
+export type ControlAction = 'left' | 'right' | 'jump' | 'rocket' | 'bark' | 'dive' | 'pause' | 'restart';
 
 export interface ControlBinding {
   code: string;
@@ -24,6 +24,8 @@ const DEFAULT_BINDINGS: ControlBindings = {
     { code: 'ShiftLeft', label: 'Shift' },
     { code: 'ShiftRight', label: 'Shift' },
   ],
+  dive: [{ code: 'KeyS', label: 'S' }, { code: 'ArrowDown', label: '↓' }],
+  bark: [{ code: 'KeyE', label: 'E' }],
   pause: [
     { code: 'KeyP', label: 'P' },
     { code: 'Escape', label: 'Esc' },
@@ -31,7 +33,7 @@ const DEFAULT_BINDINGS: ControlBindings = {
   restart: [{ code: 'KeyR', label: 'R' }],
 };
 
-const ACTIONS: ControlAction[] = ['left', 'right', 'jump', 'rocket', 'pause', 'restart'];
+const ACTIONS: ControlAction[] = ['left', 'right', 'jump', 'rocket', 'bark', 'dive', 'pause', 'restart'];
 
 function cloneBindings(bindings: ControlBindings): ControlBindings {
   return {
@@ -39,6 +41,8 @@ function cloneBindings(bindings: ControlBindings): ControlBindings {
     right: [...bindings.right],
     jump: [...bindings.jump],
     rocket: [...bindings.rocket],
+    dive: [...bindings.dive],
+    bark: [...bindings.bark],
     pause: [...bindings.pause],
     restart: [...bindings.restart],
   };

@@ -57,6 +57,7 @@ export const GameEvents = {
   MenuReady: 'titan:menu-ready',
   StartRun: 'titan:start-run',
   RunStarted: 'titan:run-started',
+  PauseChanged: 'titan:pause',
   RunFinished: 'titan:run-finished',
   HudUpdate: 'titan:hud-update',
   Message: 'titan:message',

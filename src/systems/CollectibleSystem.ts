@@ -85,9 +85,17 @@ export class CollectibleSystem {
       .setScale(scale);
   }
 
+  // Simulation time keeps moving hazards, collisions and bark range aligned through pauses.
+  positionY(entity: WorldEntity, time: number): number {
+    if (entity.type === 'seagull') return entity.y + Math.sin(time * 3 + entity.bob) * 72;
+    if (entity.type === 'gust') return entity.y + Math.sin(time * 4.2 + entity.bob) * 54;
+    if (this.isCollectible(entity)) return entity.y + Math.sin(time * 3 + entity.bob) * 6;
+    return entity.y;
+  }
+
   attractBones(player: CollisionCircle, entities: WorldEntity[], dt: number): void {
     for (const entity of entities) {
-      if (entity.hit || entity.type !== 'bone' || distanceSq(player, entity) > 250 ** 2) continue;
+      if (entity.hit || entity.type !== 'bone' || distanceSq(player, entity) > 195 ** 2) continue;
       const fraction = 1 - Math.exp(-14 * dt);
       entity.x += (player.x - entity.x) * fraction;
       entity.y += (player.y - entity.y) * fraction;
@@ -100,7 +108,7 @@ export class CollectibleSystem {
         return false;
       }
 
-      const y = entity.y + Math.sin(time * 3 + entity.bob) * 6;
+      const y = this.positionY(entity, time);
       const radius = entity.r + player.r;
       return distanceSq(player, { x: entity.x, y }) <= radius * radius;
     });
@@ -112,9 +120,8 @@ export class CollectibleSystem {
         return false;
       }
 
-      const bob = entity.type === 'seagull' || entity.type === 'gust' ? Math.sin(time * 2.4 + entity.bob) * 8 : 0;
       const radius = entity.r + player.r;
-      return distanceSq(player, { x: entity.x, y: entity.y + bob }) <= radius * radius;
+      return distanceSq(player, { x: entity.x, y: this.positionY(entity, time) }) <= radius * radius;
     });
   }
 
