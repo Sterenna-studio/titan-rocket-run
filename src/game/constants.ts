@@ -44,13 +44,13 @@ export const COLORS = {
 
 export const UPGRADE_DEFINITIONS: Record<UpgradeId, UpgradeDefinition> = {
   shoes: { name: 'Allure', desc: 'Vitesse automatique plus stable.', base: 120, max: 8 },
-  ramp: { name: 'Saut', desc: 'Sauts plus hauts et air-jumps plus confortables.', base: 170, max: 8 },
-  bounce: { name: 'Amorti', desc: 'Rebond assiste sur les gros atterrissages.', base: 180, max: 8 },
+  ramp: { name: 'Saut', desc: 'Sauts plus hauts et doubles sauts plus faciles.', base: 170, max: 8 },
+  bounce: { name: 'Amorti', desc: 'Rebond assisté sur les gros atterrissages.', base: 180, max: 8 },
   rocket: { name: 'Rocket', desc: "Boost court avec Shift, au sol comme en l'air.", base: 220, max: 8 },
   missile: { name: 'Missile archive', desc: 'Ancien upgrade conserve pour compatibilite de sauvegarde.', base: 700, max: 0 },
-  cape: { name: 'Controle', desc: "Correction plus douce en l'air.", base: 160, max: 8 },
-  start: { name: 'Depart rapide', desc: 'Vitesse de base augmentee.', base: 110, max: 8 },
-  suit: { name: 'Stabilisateur', desc: 'Trajectoire plus calme et rocket plus genereuse.', base: 950, max: 1 },
+  cape: { name: 'Contrôle', desc: "Correction plus douce en l'air.", base: 160, max: 8 },
+  start: { name: 'Départ rapide', desc: 'Vitesse de base augmentée.', base: 110, max: 8 },
+  suit: { name: 'Stabilisateur', desc: 'Trajectoire plus calme et rocket plus généreuse.', base: 950, max: 1 },
 };
 
 export const GameEvents = {

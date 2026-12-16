@@ -6,65 +6,72 @@
   <title>Titan Rocket Run</title>
 </head>
 <body>
-  <main class="app">
-    <header class="topbar">
-      <div>
-        <h1>Titan Rocket Run</h1>
-        <p>Runner simple : Titan avance tout seul, saute les trous, booste court et ramasse les os sur la bonne ligne.</p>
-      </div>
-      <div class="records">
-        <a class="assetLink" href="asset-browser.html">Assets</a>
-        <button id="muteBtn" class="iconToggle" title="Couper / activer le son" aria-pressed="false" type="button">Son</button>
-        <span>Record <b id="bestDistance">0 m</b></span>
-        <span>Os <b id="coins">0</b></span>
-        <span>Runs <b id="runCount">0</b></span>
-        <span>Signaux <b id="signalCount">0</b></span>
-      </div>
+
+  <svg class="symbols" aria-hidden="true">
+    <symbol id="i-paw" viewBox="0 0 24 24"><g fill="currentColor" stroke="none"><ellipse cx="4" cy="10" rx="2.6" ry="3.6"/><ellipse cx="9" cy="5" rx="2.6" ry="3.6"/><ellipse cx="15" cy="5" rx="2.6" ry="3.6"/><ellipse cx="20" cy="10" rx="2.6" ry="3.6"/><path d="M5 16Q12 4 19 16Q23 24 14 21Q12 20 10 21Q1 24 5 16"/></g></symbol>
+    <symbol id="i-bone" viewBox="0 0 24 24"><path fill="currentColor" d="M4 13a3 3 0 0 0 0 6 3 3 0 0 0 6 0l9-9a3 3 0 0 0 0-6 3 3 0 0 0-6 0z"/></symbol>
+    <symbol id="i-cup" viewBox="0 0 24 24"><path d="M6 3h12v6a6 6 0 0 1-12 0zM6 5H2q0 7 6 7m10-7h4q0 7-6 7M12 15v6m-5 0h10"/></symbol>
+    <symbol id="i-sound" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9q3 3 0 6m3-9q6 6 0 12"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 9l6 6m0-6-6 6"/></symbol>
+    <symbol id="i-pad" viewBox="0 0 24 24"><path d="M8 5h8q5 0 6 11 0 6-6-1H8q-6 7-6 1Q3 5 8 5zM6 10h4M8 8v4m7-1h.1M18 9h.1"/></symbol>
+    <symbol id="i-target" viewBox="0 0 24 24"><circle cx="11" cy="13" r="9"/><circle cx="11" cy="13" r="5"/><path d="M11 13L22 2m-4 0v4h4"/></symbol>
+    <symbol id="i-shop" viewBox="0 0 24 24"><path d="M4 7h16l1 14H3zM8 10V6a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 22V4q4-3 8-1t8 0v10q-4 2-8 0t-8 1"/></symbol>
+    <symbol id="i-bolt" viewBox="0 0 24 24"><path d="M14 2L4 14h7l-1 8 10-13h-7z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M5 3l15 9-15 9z"/></symbol>
+    <symbol id="i-full" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></symbol>
+  </svg>
+  <main>
+    <header>
+      <h1><svg aria-hidden="true"><use href="#i-paw"/></svg> Titan <em>Rocket Run</em></h1>
+      <span class="record"><svg aria-hidden="true"><use href="#i-cup"/></svg> <span>Record</span> <b id="bestDistance">0 m</b></span>
+      <span class="wallet"><svg aria-hidden="true"><use href="#i-bone"/></svg> <b id="coins">0</b></span>
+      <button id="muteBtn" title="Son" aria-label="Couper le son" aria-pressed="false"><svg aria-hidden="true"><use href="#i-sound"/></svg><svg aria-hidden="true"><use href="#i-mute"/></svg></button>
+      <button id="settings" aria-label="Commandes"><svg aria-hidden="true"><use href="#i-pad"/></svg> <span>Commandes</span></button>
     </header>
-
-    <section class="layout">
-      <aside class="panel sidePanel">
-        <h2>Guidage Titan</h2>
-        <div class="controls">
-          <div class="controlRow"><span class="controlKeys"><kbd>A</kbd><kbd>D</kbd></span><span>corriger legerement la trajectoire</span></div>
-          <div class="controlRow"><span class="controlKeys"><kbd>Espace</kbd></span><span>charger le depart, puis sauter / air-jump</span></div>
-          <div class="controlRow"><span class="controlKeys"><kbd>Shift</kbd></span><span>boost rocket court</span></div>
-          <div class="controlRow"><span class="controlKeys"><kbd>P</kbd><kbd>R</kbd></span><span>pause / relancer</span></div>
-          <div class="controlRow"><span class="controlKeys"><kbd>Pad A</kbd><kbd>RB</kbd></span><span>sauter / rocket, Start = pause</span></div>
+    <section class="gameShell">
+      <div id="game-root" aria-label="Titan Rocket Run"></div>
+      <div id="overlay">
+        <div id="titleScreen">
+          <div class="trail"></div>
+          <img class="heroDog" data-frame="assets/titan/run/run_06.png" alt="Titan, le teckel en cape rouge" />
+          <img class="logo" src="./src/title.svg" alt="Titan Rocket Run" />
+          <div class="launch">
+            <button id="playBtn" disabled><svg aria-hidden="true"><use href="#i-play"/></svg> <span id="playLabel">Chargement…</span></button>
+            <div class="chargeHint">Maintiens <kbd id="jumpLabel">Espace</kbd> pour charger le départ</div>
+            <div id="charge" hidden><div></div></div>
+          </div>
         </div>
-
-        <h2>Touches</h2>
-        <div id="controlConfig" class="controlConfig">
-          <button class="bindBtn" type="button" data-action="left"><span>Gauche</span><b data-bind-label="left">A / Q / ←</b></button>
-          <button class="bindBtn" type="button" data-action="right"><span>Droite</span><b data-bind-label="right">D / →</b></button>
-          <button class="bindBtn" type="button" data-action="jump"><span>Saut</span><b data-bind-label="jump">Espace</b></button>
-          <button class="bindBtn" type="button" data-action="rocket"><span>Rocket</span><b data-bind-label="rocket">Shift</b></button>
-          <button class="bindBtn" type="button" data-action="pause"><span>Pause</span><b data-bind-label="pause">P / Esc</b></button>
-          <button class="bindBtn" type="button" data-action="restart"><span>Retry</span><b data-bind-label="restart">R</b></button>
-          <button id="controlReset" class="ghostBtn compact" type="button">Reset touches</button>
-        </div>
-
-        <h2>Tuto de Sniky</h2>
-        <div class="tutorial">
-          <b>Sniky, maitre de Titan, aka le bg beau gosse de la street</b>
-          <p>Nouvelle save V1 : Sniky offre 130 os pour choisir un premier upgrade avant la route.</p>
-          <p>Maintiens Espace au depart pour charger un boost court, puis saute au bon moment et garde un peu de rocket pour sauver les sauts trop courts.</p>
-          <p>Saint-Malo introduit les mouettes, rafales et cables : gros silhouettes, impact non fatal, combo cassee.</p>
-          <p>Les signaux bretons marquent la progression : garage, Saint-Malo, Broceliande, Carnac, Brest, Monts d'Arree.</p>
-          <p>Les gros combos declenchent un overdrive : rocket rechargee, vitesse bonus et os bonus.</p>
-        </div>
-
-        <h2>Boutique</h2>
-        <div id="shop" class="shop"></div>
-
-        <button id="resetSave" class="danger" type="button">Reset sauvegarde</button>
-      </aside>
-
-      <section class="gameColumn">
-        <div class="gameShell">
-          <div id="game-root" aria-label="Titan Rocket Run"></div>
-          <div class="orientationHint" aria-hidden="true">Paysage recommande - portrait jouable</div>
-          <div class="hud">
+        <div id="resultScreen" class="card hidden">
+              <img class="rest" data-frame="assets/titan/sit_rest/sit_rest_01.png" alt="" />
+              <h2 id="resTitle">Course terminée</h2>
+              <div class="stats">
+                <div class="stat score"><b id="resScore">0</b><label>Score arcade</label></div>
+                <div class="stat"><b id="resDist">0 m</b><label>Distance</label></div>
+                <div class="stat"><b id="resSpeed">0</b><label>Vitesse max</label></div>
+                <div class="stat"><b id="resJump">0</b><label>Sauts</label></div>
+                <div class="stat"><b id="resBones">0</b><label>Os ramassés</label></div>
+                <div class="stat"><b id="resLandings">0</b><label>Atterrissages</label></div>
+                <div class="stat"><b id="resOverdrives">0</b><label>Overdrives</label></div>
+                <div class="stat"><b id="resSignals">0</b><label>Signaux</label></div>
+                <div class="stat reward"><b id="resReward">+0</b><label>Os gagnés</label></div>
+              </div>
+              <p id="resBadge" class="badge hidden"></p>
+              <form id="scoreForm" class="scoreForm hidden">
+                <label for="scoreName">5 lettres</label>
+                <div>
+                  <input id="scoreName" maxlength="5" minlength="5" pattern="[A-Za-z]{5}" autocomplete="off" spellcheck="false" value="TITAN" aria-label="Initiales arcade 5 lettres" />
+                  <button id="scoreSubmit" type="submit">Inscrire</button>
+                </div>
+              </form>
+              <div class="resButtons">
+                <button id="homeBtn">Accueil</button>
+                <button id="retryBtn" class="cta" type="button">Rejouer (R)</button>
+              </div>
+            </div>
+      </div>
+      <div class="live">
+        <div class="hud">
             <div><label>Vitesse</label><meter id="speedMeter" min="0" max="100" value="0"></meter><span id="speedText">0%</span></div>
             <div><label>Sauts</label><meter id="timingMeter" min="0" max="100" value="0"></meter><span id="timingText">-</span></div>
             <div><label>Rocket</label><meter id="rocketMeter" min="0" max="100" value="0"></meter><span id="rocketText">0%</span></div>
@@ -78,75 +85,41 @@
             </div>
           </div>
 
-          <div id="snikyIntro" class="snikyIntro hidden" role="dialog" aria-modal="true" aria-labelledby="snikyIntroTitle">
-            <div class="snikyCard">
-              <p class="eyebrow">Tuto de Sniky</p>
-              <h2 id="snikyIntroTitle">Bienvenue sur la nouvelle piste V1 de Titan.</h2>
-              <p>Sniky t'offre 130 os pour acheter un premier upgrade. Titan court tout seul : saute les trous, garde la rocket pour corriger, puis suis les signaux bretons pour debloquer la progression.</p>
-              <div class="snikyActions">
-                <button id="snikyClose" class="cta" type="button">Compris</button>
-                <button id="snikySkipForever" class="ghostBtn" type="button">Revoir au prochain lancement</button>
-              </div>
-            </div>
-          </div>
 
-          <div id="overlay" class="overlay">
-            <div id="titleScreen" class="card">
-              <h2 class="bigTitle">Titan Rocket Run</h2>
-              <p class="lead">Un runner direct : Titan avance, tu sautes les trous, tu boostes court et tu ramasses les os.</p>
-              <div class="ctrlGrid">
-                <span><kbd>A</kbd><kbd>D</kbd> corriger la trajectoire</span>
-                <span><kbd>Espace</kbd> charger au depart, puis sauter</span>
-                <span><kbd>Shift</kbd> boost rocket</span>
-                <span><kbd>Pad A/RB</kbd> manette</span>
-              </div>
-              <button id="playBtn" class="cta" type="button">Jouer</button>
-            </div>
-
-            <div id="resultScreen" class="card hidden">
-              <h2 id="resTitle">Run termine</h2>
-              <div class="stats">
-                <div class="stat score"><b id="resScore">0</b><label>Score arcade</label></div>
-                <div class="stat"><b id="resDist">0 m</b><label>Distance</label></div>
-                <div class="stat"><b id="resSpeed">0</b><label>Vitesse max</label></div>
-                <div class="stat"><b id="resJump">0</b><label>Sauts</label></div>
-                <div class="stat"><b id="resBones">0</b><label>Os ramasses</label></div>
-                <div class="stat"><b id="resLandings">0</b><label>Atterrissages</label></div>
-                <div class="stat"><b id="resOverdrives">0</b><label>Overdrives</label></div>
-                <div class="stat"><b id="resSignals">0</b><label>Signaux</label></div>
-                <div class="stat reward"><b id="resReward">+0</b><label>Os gagnes</label></div>
-              </div>
-              <p id="resBadge" class="badge hidden"></p>
-              <form id="scoreForm" class="scoreForm hidden">
-                <label for="scoreName">Initiales</label>
-                <div>
-                  <input id="scoreName" maxlength="5" minlength="5" pattern="[A-Za-z]{5}" autocomplete="off" spellcheck="false" value="TITAN" aria-label="Initiales arcade 5 lettres" />
-                  <button id="scoreSubmit" type="submit">Inscrire</button>
-                </div>
-              </form>
-              <div class="resButtons">
-                <button id="retryBtn" class="cta" type="button">Rejouer (R)</button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div id="message" class="message"><b>Pret ?</b><br>Titan court tout seul : saute, booste court et vise les os.</div>
-      </section>
-
-      <aside class="panel rankPanel">
-        <h2>Classement</h2>
-        <div class="leaderboardPanel">
-          <div class="leaderboardHeader">
-            <b>Mode arcade</b>
-            <span>5 lettres</span>
-          </div>
-          <ol id="leaderboard" class="leaderboard"></ol>
-        </div>
-      </aside>
+        <strong id="flair" hidden></strong>
+      </div>
+      <button id="full" aria-label="Plein écran" title="Plein écran"><svg aria-hidden="true"><use href="#i-full"/></svg></button>
     </section>
+    <div id="message"></div>
+    <nav aria-label="Progression">
+      <button data-panel="missions" aria-pressed="true"><svg aria-hidden="true"><use href="#i-target"/></svg> Missions</button>
+      <button data-panel="shop" aria-pressed="false"><svg aria-hidden="true"><use href="#i-shop"/></svg> Boutique</button>
+      <button data-panel="ranking" aria-pressed="false"><svg aria-hidden="true"><use href="#i-cup"/></svg> Classement</button>
+      <span><b id="runCount">0 course</b> &nbsp; · &nbsp; <b id="signalCount">0 signal</b></span>
+    </nav>
+    <section id="missions"></section>
+    <section id="shop" hidden></section>
+    <section id="ranking" hidden><ol id="leaderboard"></ol></section>
   </main>
+  <dialog id="controls">
+    <form method="dialog"><button aria-label="Fermer">×</button></form>
+    <h2>Commandes</h2>
+    <p>Titan court tout seul. Saute une deuxième fois en l’air ou utilise la rocket pour franchir les trous. Tous les quatre points de combo, le flair de Titan attire les os pendant trois secondes. Si un obstacle se présente, Titan aboie et l’écarte en consommant son flair.</p>
+    <div id="controlConfig" class="controlConfig">
+          <button class="bindBtn" type="button" data-action="left"><span>Gauche</span><b data-bind-label="left">A / Q / ←</b></button>
+          <button class="bindBtn" type="button" data-action="right"><span>Droite</span><b data-bind-label="right">D / →</b></button>
+          <button class="bindBtn" type="button" data-action="jump"><span>Saut</span><b data-bind-label="jump">Espace</b></button>
+          <button class="bindBtn" type="button" data-action="rocket"><span>Rocket</span><b data-bind-label="rocket">Shift</b></button>
+          <button class="bindBtn" type="button" data-action="pause"><span>Pause</span><b data-bind-label="pause">P / Esc</b></button>
+          <button class="bindBtn" type="button" data-action="restart"><span>Relancer</span><b data-bind-label="restart">R</b></button>
+          <button id="controlReset" class="ghostBtn compact" type="button">Touches par défaut</button>
+        </div>
 
+
+    <p>Manette · Stick gauche pour diriger, A pour sauter, RB pour accélérer et Start pour la pause.</p>
+    <a href="asset-browser.html">Animations de Titan</a>
+    <button id="resetSave">Réinitialiser la progression</button>
+  </dialog>
   <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

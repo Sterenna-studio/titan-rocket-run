@@ -58,6 +58,11 @@ export class SoundSystem {
     }
   }
 
+  bark(): void {
+    this.tone({ freq: 330, slideTo: 120, duration: 0.13, type: 'sawtooth', gain: 0.085 });
+    window.setTimeout(() => this.tone({ freq: 420, slideTo: 160, duration: 0.1, type: 'triangle', gain: 0.14 }), 120);
+  }
+
   collect(): void {
     this.tone({ freq: 880, slideTo: 1180, duration: 0.08, type: 'triangle', gain: 0.12 });
   }

@@ -1,3 +1,4 @@
+import { completeMissions, readProgress } from './Missions';
 import { SAVE_KEY, SAVE_VERSION, STARTER_BONES, UPGRADE_DEFINITIONS } from '../game/constants';
 import type { RunStats, RunSummary, SaveData, UpgradeId } from '../types/game';
 
@@ -9,6 +10,7 @@ function createDefaultSave(): SaveData {
     coins: STARTER_BONES,
     best: 0,
     runs: 0,
+    progress: readProgress(),
     welcomeSeen: false,
     lastMilestone: '',
     milestones: {},
@@ -58,6 +60,7 @@ function normalizeSave(raw: Partial<SaveData> | null): SaveData {
     coins: Number.isFinite(raw.coins) ? Math.max(0, Math.floor(raw.coins ?? 0)) : fallback.coins,
     best: Number.isFinite(raw.best) ? Math.max(0, Number(raw.best ?? 0)) : fallback.best,
     runs: Number.isFinite(raw.runs) ? Math.max(0, Math.floor(raw.runs ?? 0)) : fallback.runs,
+    progress: readProgress(raw.progress),
     welcomeSeen: raw.welcomeSeen === true,
     lastMilestone: typeof raw.lastMilestone === 'string' ? raw.lastMilestone : fallback.lastMilestone,
     milestones,
@@ -114,7 +117,8 @@ export class SaveSystem {
 
   recordRun(stats: RunStats, seed = '', finishReason: RunSummary['finishReason'] = 'fall'): RunSummary {
     const distance = Math.max(0, stats.distance);
-    const reward = Math.max(
+    const missionBonus = completeMissions(this.save.progress, stats);
+    const reward = missionBonus + Math.max(
       6,
       Math.floor(
         distance * 0.58 +
@@ -145,6 +149,7 @@ export class SaveSystem {
       ...stats,
       distance,
       reward,
+      missionBonus,
       isRecord,
       badge: pickBadge(stats),
       seed,

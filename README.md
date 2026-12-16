@@ -21,6 +21,7 @@ npm install
 
 ```bash
 npm run dev
+npm test
 npm run build
 npm run preview
 ```
@@ -31,6 +32,16 @@ En dev, ouvrir l'URL affichée par Vite. Le jeu principal est sur `index.html` e
 
 Le workflow OVH installe les dépendances avec `npm ci`, lance `npm run build`, puis publie uniquement `dist/`. Vite utilise des chemins relatifs (`base: './'`) pour que le bundle fonctionne aussi quand le jeu est servi depuis un sous-dossier comme `/titan-rocket-run/`. Les assets copiés sans hash (`assets/titan_manifest.json` et PNG) reçoivent un `?v=` explicite via `src/game/cacheBust.ts`, basé sur `GITHUB_SHA` en CI ou `VITE_ASSET_CACHE_VERSION` si défini.
 
+## Missions et flair de Titan
+
+Trois missions suivent les meilleures performances réalisées sur une seule course. La distance, les os ramassés et le combo ont chacun quatre paliers. Chaque palier rapporte une seule fois 30, 60, 90 ou 120 os. Les bonus sont inclus dans le total du bilan et exclus du score arcade. Le bouton Accueil permet de revenir au départ chargé.
+
+Les signaux et le boost souterrain ajoutent deux points de combo chacun. Seuls les os ramassés comptent pour la mission de collecte. Chaque multiple de quatre franchi active le flair de Titan pendant trois secondes. Il attire les os dans un rayon de 250 pixels de jeu. Le premier obstacle rencontré consomme le flair et déclenche un aboiement qui protège le combo.
+
+La sauvegarde V1 conserve les achats et records existants. Les missions démarrent à zéro à la première ouverture de cette version. Le classement reste local au navigateur.
+
+Les tests de progression et de collecte utilisent le chargeur TypeScript de Vite et le lanceur de tests intégré à Node.
+
 ## Gameplay
 
 - Titan avance automatiquement : la run commence directement.
@@ -39,7 +50,7 @@ Le workflow OVH installe les dépendances avec `npm ci`, lance `npm run build`, 
 - `Shift` : boost rocket court, au sol comme en l'air.
 - `P` / `Esc` : pause, avec reprise sans quitter la run.
 - `R` : relancer la run avec la même seed.
-- Panneau `Touches` : remap clavier persistant pour gauche, droite, saut, rocket, pause et retry.
+- Panneau `Commandes` : remap clavier persistant pour gauche, droite, saut, rocket, pause et retry.
 - Manette : stick gauche / d-pad pour corriger, `A` / bouton bas pour sauter, `RB` / `RT` pour la rocket, `Start` pour pause.
 - En tactile : boutons `Saut`, `Rocket` et `Pause`.
 - Chute sous la piste : vraie transition vers le souterrain de rattrapage, puis game over si Titan retombe.
@@ -61,7 +72,7 @@ La base actuelle est volontairement simple et propre avant de reintroduire les g
 
 - nouvelle sauvegarde locale `titanRocketRunSaveV1`, separee des anciens prototypes ;
 - nouveau leaderboard local `titanRocketRunArcadeLeaderboardV1` ;
-- accueil Sniky pour les nouveaux joueurs, avec 130 os offerts pour acheter un premier upgrade ;
+- accueil illustré et 130 os offerts aux nouveaux joueurs pour un premier achat en boutique ;
 - HUD global avec record, os, nombre de runs et signaux bretons debloques ;
 - vraie chute vers le souterrain : Titan perce la piste, tombe avec suivi camera, puis atterrit sur la piste basse de rattrapage ;
 - route aerienne espace : si Titan monte assez haut, il accroche une voie spatiale avec fond dedie, plateformes fines et os hauts ;
@@ -71,7 +82,7 @@ La base actuelle est volontairement simple et propre avant de reintroduire les g
 - biomes surface plus lisibles : Saint-Malo pierre/mer, Broceliande brume/racines, Carnac menhirs/alignements et Brest port/pluie ;
 - HUD de run nomme le biome courant et annonce les transitions de lieu ;
 - obstacles non letaux : ils cassent la combo, secouent Titan et donnent un court etat d'invulnerabilite ;
-- controles clavier remappables et persistants dans le panneau `Touches` ;
+- controles clavier remappables et persistants dans le panneau `Commandes` ;
 - support manette basique via Gamepad API : stick/d-pad, bouton bas pour sauter, `RB`/`RT` pour rocket, `Start` pour pause et vibrations courtes sur chocs/boosts ;
 - progression par lieux bretons : Garage de Sniky, Remparts de Saint-Malo, Brume de Broceliande, Alignements de Carnac, Port de Brest, Signal des Monts d'Arree ;
 - chaque signal donne os, rocket et relance de vitesse pour rendre la progression plus lisible ;
@@ -95,7 +106,7 @@ La sauvegarde reste en `localStorage` avec :
 - record de distance ;
 - os ;
 - nombre de runs ;
-- accueil Sniky vu ou non ;
+- meilleures performances des trois missions ;
 - signaux bretons deja atteints ;
 - upgrades.
 

@@ -1,6 +1,8 @@
+import { missions, rewardForTier } from './systems/Missions';
 import Phaser from 'phaser';
 import './style.css';
 import { createGameConfig } from './game/config';
+import { withAssetCacheBust } from './game/cacheBust';
 import { GameEvents } from './game/constants';
 import { controlSettings, type ControlAction } from './systems/ControlSettings';
 import { leaderboardSystem } from './systems/LeaderboardSystem';
@@ -10,6 +12,11 @@ import { upgradeSystem } from './systems/UpgradeSystem';
 import type { HudState, LeaderboardEntry, RunSummary, SaveData, UiMessage, UpgradeId, VirtualInput } from './types/game';
 
 type ButtonEl = HTMLButtonElement;
+
+// Share the sprite URLs and browser cache with the Phaser loader.
+document.querySelectorAll<HTMLImageElement>('img[data-frame]').forEach(image => {
+  image.src = withAssetCacheBust(image.dataset.frame!);
+});
 
 const game = new Phaser.Game(createGameConfig());
 
@@ -31,11 +38,9 @@ const ui = {
   controlReset: byId('controlReset') as ButtonEl,
   muteBtn: byId('muteBtn') as ButtonEl,
   overlay: byId('overlay'),
-  snikyIntro: byId('snikyIntro'),
-  snikyClose: byId('snikyClose') as ButtonEl,
-  snikySkipForever: byId('snikySkipForever') as ButtonEl,
   titleScreen: byId('titleScreen'),
   resultScreen: byId('resultScreen'),
+  homeBtn: byId('homeBtn'),
   playBtn: byId('playBtn') as ButtonEl,
   retryBtn: byId('retryBtn') as ButtonEl,
   resTitle: byId('resTitle'),
@@ -63,9 +68,30 @@ let pendingControlAction: ControlAction | null = null;
 renderLeaderboard();
 renderSave(saveSystem.getSnapshot());
 renderControlBindings();
-renderMessage({
-  title: 'Nouvelle save V1',
-  body: 'Sniky t attend avec 130 os de depart. Choisis un premier upgrade puis suis les signaux bretons.',
+const controls = byId('controls') as HTMLDialogElement;
+const shell = document.querySelector<HTMLElement>('.gameShell')!;
+byId('settings').onclick = () => controls.showModal();
+controls.onclose = () => {
+  pendingControlAction = null;
+  renderControlBindings();
+  byId('settings').blur();
+};
+byId('homeBtn').onclick = () => game.scene.getScene('ResultScene').scene.start('MenuScene');
+byId('full').hidden = !document.fullscreenEnabled;
+byId('full').onclick = async () => {
+  byId('full').blur();
+  if (document.fullscreenElement) await document.exitFullscreen();
+  else await shell.requestFullscreen();
+};
+document.addEventListener('fullscreenchange', () => game.scale.refresh());
+
+const tabs = document.querySelectorAll<HTMLButtonElement>('[data-panel]');
+tabs.forEach(tab => tab.onclick = () => {
+  tabs.forEach(button => {
+    byId(button.dataset.panel!).hidden = button !== tab;
+    button.setAttribute('aria-pressed', String(button === tab));
+  });
+  tab.blur();
 });
 
 ui.playBtn.addEventListener('click', () => requestStart());
@@ -85,8 +111,7 @@ ui.resetSave.addEventListener('click', () => {
 
   renderSave(saveSystem.reset());
   game.events.emit(GameEvents.SaveChanged, saveSystem.getSnapshot());
-  renderMessage({ title: 'Sauvegarde V1 reset', body: 'Sniky remet Titan au depart avec 130 os et une progression propre.' });
-  showSnikyIntroIfNeeded();
+  controls.close();
 });
 ui.muteBtn.addEventListener('click', () => {
   soundMuted = !soundMuted;
@@ -95,18 +120,10 @@ ui.muteBtn.addEventListener('click', () => {
     soundSystem.unlock();
   }
   game.sound.mute = soundMuted;
-  ui.muteBtn.textContent = soundMuted ? 'Muet' : 'Son';
+  ui.muteBtn.setAttribute('aria-label', soundMuted ? 'Activer le son' : 'Couper le son');
   ui.muteBtn.setAttribute('aria-pressed', String(soundMuted));
   ui.muteBtn.blur();
 });
-ui.snikyClose.addEventListener('click', () => {
-  renderSave(saveSystem.markWelcomeSeen());
-  hideSnikyIntro();
-});
-ui.snikySkipForever.addEventListener('click', () => {
-  hideSnikyIntro();
-});
-
 game.events.on(GameEvents.MenuReady, showTitle);
 game.events.on(GameEvents.RunStarted, hideOverlay);
 game.events.on(GameEvents.RunFinished, showResult);
@@ -117,7 +134,6 @@ game.events.on(GameEvents.SaveChanged, (save: SaveData) => renderSave(save));
 bindTouchControls();
 bindControlConfig();
 bindAudioUnlock();
-showSnikyIntroIfNeeded();
 
 function byId(id: string): HTMLElement {
   const element = document.getElementById(id);
@@ -135,6 +151,10 @@ function requestStart(): void {
 }
 
 function showTitle(): void {
+  byId('playLabel').textContent = 'Jouer';
+  ui.playBtn.disabled = false;
+  ui.homeBtn.blur();
+  ui.overlay.scrollTop = 0;
   ui.overlay.classList.remove('isResult');
   ui.titleScreen.classList.remove('hidden');
   ui.resultScreen.classList.add('hidden');
@@ -142,8 +162,12 @@ function showTitle(): void {
 }
 
 function hideOverlay(): void {
+  document.body.classList.add('playing');
   ui.overlay.classList.remove('isResult');
   ui.overlay.classList.add('hidden');
+  const root = byId('game-root');
+  game.scale.setParentSize(root.clientWidth, root.clientHeight);
+  shell.scrollIntoView({ block: 'nearest' });
   ui.titleScreen.classList.add('hidden');
   ui.resultScreen.classList.add('hidden');
 }
@@ -154,6 +178,7 @@ function showResult(summary: RunSummary): void {
     resultAnimationId = null;
   }
 
+  document.body.classList.remove('playing');
   latestSummary = summary;
   scoreSubmitted = false;
   renderSave(saveSystem.getSnapshot());
@@ -162,7 +187,7 @@ function showResult(summary: RunSummary): void {
   ui.titleScreen.classList.add('hidden');
   ui.resultScreen.classList.remove('hidden');
   ui.overlay.classList.remove('hidden');
-  ui.resTitle.textContent = summary.isRecord ? 'Nouveau record !' : 'Run termine';
+  ui.resTitle.textContent = summary.isRecord ? 'Nouveau record !' : 'Course terminée';
   ui.resBadge.classList.add('hidden');
   ui.scoreForm.classList.add('hidden');
   ui.scoreSubmit.textContent = 'Inscrire';
@@ -186,9 +211,9 @@ function animateResult(summary: RunSummary): void {
 
     resultAnimationId = null;
     renderResultProgress(summary, 1);
-    const badge = summary.storyEvents > 0 ? `${summary.badge || 'Route decouverte'} - ${summary.storyEvents} signal(s)` : summary.badge;
-    ui.resBadge.textContent = badge;
-    ui.resBadge.classList.toggle('hidden', !badge);
+    const badge = [summary.badge, `Combo ×${summary.bestCombo}`].filter(Boolean).join(' · ');
+    ui.resBadge.textContent = [badge, summary.missionBonus ? `Missions +${summary.missionBonus} os inclus` : ''].filter(Boolean).join(' · ');
+    ui.resBadge.classList.toggle('hidden', !ui.resBadge.textContent);
     ui.scoreForm.classList.remove('hidden');
     updateScoreSubmitState();
   };
@@ -210,26 +235,15 @@ function renderResultProgress(summary: RunSummary, progress: number): void {
 }
 
 function updateHud(hud: HudState): void {
+  const flair = byId('flair');
+  flair.hidden = hud.flair <= 0;
+  flair.textContent = `Flair de Titan · ${Math.ceil(hud.flair)} s`;
   ui.speedMeter.value = hud.speedPercent;
   ui.speedText.textContent = `${Math.round(hud.speedPercent)}%`;
   ui.timingMeter.value = Math.max(0, Math.min(100, (hud.jumpsLeft / hud.maxJumps) * 100));
   ui.timingText.textContent = `${hud.jumpsLeft}/${hud.maxJumps}`;
   ui.rocketMeter.value = hud.rocketPercent;
   ui.rocketText.textContent = `${Math.round(hud.rocketPercent)}%`;
-}
-
-function showSnikyIntroIfNeeded(): void {
-  if (saveSystem.getSnapshot().welcomeSeen) {
-    return;
-  }
-
-  ui.snikyIntro.classList.remove('hidden');
-  ui.snikyClose.focus({ preventScroll: true });
-}
-
-function hideSnikyIntro(): void {
-  ui.snikyIntro.classList.add('hidden');
-  ui.playBtn.focus({ preventScroll: true });
 }
 
 function renderMessage(message: UiMessage): void {
@@ -241,9 +255,24 @@ function renderMessage(message: UiMessage): void {
 function renderSave(save: SaveData): void {
   ui.best.textContent = `${save.best.toFixed(1)} m`;
   ui.coins.textContent = `${save.coins}`;
-  ui.runs.textContent = `${save.runs}`;
-  ui.signals.textContent = `${Object.values(save.milestones).filter(Boolean).length}`;
+  ui.runs.textContent = `${save.runs} course${save.runs > 1 ? 's' : ''}`;
+  const signals = Object.values(save.milestones).filter(Boolean).length;
+  ui.signals.textContent = `${signals} ${signals > 1 ? 'signaux' : 'signal'}`;
   renderShop();
+  byId('missions').replaceChildren(...missions.map(({ stat, targets, icon, name, verb, unit }) => {
+    const value = save.progress[stat];
+    const next = targets.findIndex(target => value < target);
+    const target = targets[next] ?? targets[targets.length - 1];
+    const card = document.createElement('article');
+    card.innerHTML = `
+      <svg aria-hidden="true"><use href="#i-${icon}"/></svg>
+      <h3>${name}</h3>
+      <span>${next < 0 ? 'Terminé' : `+${rewardForTier(next)} <svg aria-label="os"><use href="#i-bone"/></svg>`}</span>
+      <small>${verb} ${target} ${unit} en une course</small>
+      <i><b style="width:${Math.min(100, value / target * 100)}%"></b></i>
+      <output>${Math.min(target, value)} / ${target}</output>`;
+    return card;
+  }));
 }
 
 function bindControlConfig(): void {
@@ -288,6 +317,8 @@ function bindControlConfig(): void {
 }
 
 function renderControlBindings(): void {
+  byId('jumpLabel').textContent = controlSettings.getLabel('jump');
+  ui.retryBtn.textContent = `Rejouer (${controlSettings.getLabel('restart')})`;
   document.querySelectorAll<HTMLButtonElement>('.bindBtn[data-action]').forEach((button) => {
     const action = getControlAction(button.dataset.action);
     if (!action) {
@@ -402,6 +433,7 @@ function submitArcadeScore(): void {
   scoreSubmitted = true;
   ui.scoreSubmit.textContent = 'Inscrit';
   ui.scoreSubmit.disabled = true;
+  ui.scoreSubmit.blur();
   renderLeaderboard(entry.id);
   renderMessage({
     title: 'Score inscrit',

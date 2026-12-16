@@ -364,11 +364,16 @@ export class TitanController {
     this.state.vx *= 1 - this.stats.airDrag * dt;
   }
 
+  bark(): void {
+    this.play('bark_energy_blast', true);
+  }
+
   private pickAnimation(): void {
     if (this.state.hurt > 0) {
       this.play('hurt');
       return;
     }
+    if (this.currentAnimation === 'bark_energy_blast' && this.sprite.anims.isPlaying) return;
 
     if (!this.state.grounded) {
       this.rotation = clamp(this.state.vy / 1400, -0.2, 0.42);
@@ -399,7 +404,9 @@ export class TitanController {
 
   private syncSprite(): void {
     this.sprite.setPosition(this.state.x, this.state.y + this.state.h + TITAN_BOTTOM_PAD);
-    this.sprite.setFlipX(this.facing < 0);
+    // The first running frame in the original set faces left.
+    const facesLeft = this.sprite.texture.key === 'titan:run:0';
+    this.sprite.setFlipX(facesLeft !== (this.facing < 0));
     const wobble = this.launchWobble > 0 ? Math.sin(this.scene.time.now * 0.018) * 0.08 * this.launchWobble : 0;
     this.sprite.setRotation(this.rotation + wobble);
     this.sprite.setAlpha(this.state.invuln > 0 && Math.floor(this.scene.time.now / 80) % 2 === 0 ? 0.55 : 1);

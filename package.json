@@ -5,6 +5,7 @@
   "description": "Runner Phaser 3: Titan avance, saute les gaps et booste court a la rocket.",
   "scripts": {
     "dev": "vite --host 0.0.0.0",
+    "test": "node --test tests/*.test.mjs",
     "build": "tsc && vite build",
     "preview": "vite preview --host 0.0.0.0"
   },

@@ -139,6 +139,8 @@ export class RunScene extends Phaser.Scene {
   private recoveryPlatforms: PlatformData[] = [];
   private undergroundEntities: WorldEntity[] = [];
 
+  private flair = 0;
+
   constructor() {
     super('RunScene');
   }
@@ -152,6 +154,8 @@ export class RunScene extends Phaser.Scene {
   create(): void {
     this.playerStats = upgradeSystem.getPlayerStats();
     this.stats = this.createStats();
+    this.flair = 0;
+    this.jumpBuffer = 0;
     this.reachedMilestones.clear();
     this.lastCrashMessageAt = 0;
     this.lastObstacleMessageAt = 0;
@@ -202,7 +206,7 @@ export class RunScene extends Phaser.Scene {
         align: 'right',
         color: COLORS.text,
         fontFamily: 'system-ui, sans-serif',
-        fontSize: '28px',
+        fontSize: '40px',
         fontStyle: '900',
       })
       .setOrigin(1, 0)
@@ -214,7 +218,7 @@ export class RunScene extends Phaser.Scene {
         color: COLORS.text,
         backgroundColor: 'rgba(4,14,8,.84)',
         fontFamily: 'system-ui, sans-serif',
-        fontSize: '24px',
+        fontSize: '34px',
         fontStyle: '900',
         lineSpacing: 4,
         padding: { x: 18, y: 12 },
@@ -235,12 +239,12 @@ export class RunScene extends Phaser.Scene {
     this.emitHud();
     this.game.events.emit(GameEvents.RunStarted);
     this.game.events.emit(GameEvents.Message, {
-      title: this.launchPower >= 0.95 ? 'Depart parfait !' : this.launchUnstable ? 'Depart puissant instable' : 'Course lancee',
+      title: this.launchPower >= 0.95 ? 'Départ parfait !' : this.launchUnstable ? 'Départ instable' : 'Course lancée',
       body: this.launchPower >= 0.95
         ? 'Rocket pleine, vitesse bonus et ligne propre. Saute les trous et garde le rythme.'
         : this.launchUnstable
-          ? 'Titan part tres fort avec un wobble court : stabilise les premiers sauts.'
-          : 'Titan avance tout seul : saute les trous, garde un peu de rocket pour sauver les longues distances et vise les balises.',
+          ? 'Titan vacille un instant. Stabilise tes premiers sauts.'
+          : 'Titan avance tout seul. Saute les trous et garde de la rocket pour les grands écarts.',
     });
   }
 
@@ -311,6 +315,10 @@ export class RunScene extends Phaser.Scene {
       this.spawnSpeedWind(snap.x, snap.y + snap.h * 0.48, snap.vx >= 0 ? 1 : -1, result.boostPad);
     }
 
+    this.flair = Math.max(0, this.flair - dt);
+    if (this.flair > 0) {
+      this.collect.attractBones(this.titan.getCollisionCircle(), this.getActiveEntities(), dt);
+    }
     this.handleEntities();
     this.updateStats();
     this.handleBiomeTransitions();
@@ -348,6 +356,7 @@ export class RunScene extends Phaser.Scene {
 
     this.game.events.on(GameEvents.VirtualInput, this.handleVirtualInput, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      keyboard.clearCaptures();
       keyboard.off('keydown', this.handleKeyDown, this);
       keyboard.off('keyup', this.handleKeyUp, this);
       this.game.events.off(GameEvents.VirtualInput, this.handleVirtualInput, this);
@@ -484,7 +493,7 @@ export class RunScene extends Phaser.Scene {
     this.showPhaseBanner(this.paused ? 'Pause' : 'Reprise', this.paused ? 'P, Start ou Pause tactile pour reprendre' : 'Retour a la course');
     this.game.events.emit(GameEvents.Message, {
       title: this.paused ? 'Pause' : 'Reprise',
-      body: this.paused ? 'La run est figee. Reprends avec Pause ou Start.' : 'Titan repart sur la ligne.',
+      body: this.paused ? 'Appuie sur Pause ou Start pour reprendre.' : 'Titan repart sur la piste.',
     });
   }
 
@@ -553,6 +562,14 @@ export class RunScene extends Phaser.Scene {
 
     for (const entity of this.collect.findObstacleHits(player, this.getActiveEntities(), time)) {
       entity.hit = true;
+      if (this.flair > 0) {
+        this.flair = 0;
+        this.titan.bark();
+        soundSystem.bark();
+        this.spawnObstacleImpact(entity, 0x75f5ff);
+        this.showPhaseBanner('Wouf !', 'Obstacle évité · combo préservé');
+        continue;
+      }
       if (!this.titan.hitObstacle(entity.type)) {
         continue;
       }
@@ -740,7 +757,6 @@ export class RunScene extends Phaser.Scene {
     }
 
     const snap = this.titan.getSnapshot();
-    this.stats.pickups += 1;
     this.stats.bonusBones += 18;
     this.addCombo(2, entity.x, entity.y);
     this.spawnBurst(entity.x, entity.y, 42, 0x8cfffb);
@@ -885,6 +901,10 @@ export class RunScene extends Phaser.Scene {
   private addCombo(amount: number, x: number, y: number): void {
     this.stats.combo += amount;
     this.stats.bestCombo = Math.max(this.stats.bestCombo, this.stats.combo);
+    if (this.stats.combo % 4 < amount) {
+      this.flair = 3;
+      this.spawnBurst(x, y, 24, 0x75f5ff);
+    }
     this.checkComboOverdrive(x, y);
   }
 
@@ -953,7 +973,6 @@ export class RunScene extends Phaser.Scene {
     this.stats.milestonesReached.push(milestone.id);
     this.stats.storyEvents += 1;
     this.stats.bonusBones += milestone.rewardBones;
-    this.stats.pickups += 1;
     const snap = this.titan.getSnapshot();
     this.addCombo(2, snap.x, snap.y + snap.h * 0.45);
     this.stats.bestMilestone = milestone.badge || milestone.title;
@@ -1038,6 +1057,8 @@ export class RunScene extends Phaser.Scene {
       { tile: this.add.tileSprite(0, CRASH_GROUND_Y - 315, GAME_WIDTH, 340, 'bg-ground-haze').setOrigin(0).setScrollFactor(0).setDepth(-24), scrollRatio: 0.62, drift: 0 },
     ];
     this.zoneBackdrop = this.add.graphics().setScrollFactor(0).setDepth(-23);
+    this.add.image(0, 0, 'coast').setOrigin(0).setDisplaySize(GAME_WIDTH, GAME_HEIGHT)
+      .setScrollFactor(0).setDepth(-23.5).setAlpha(0.82);
     this.updateBackground();
   }
 
@@ -1099,19 +1120,6 @@ export class RunScene extends Phaser.Scene {
     const biome = this.getBiomeIndex(this.cameras.main.scrollX + GAME_WIDTH * 0.5);
 
     if (biome === 0) {
-      this.zoneBackdrop.fillStyle(0x36515d, 0.18);
-      this.zoneBackdrop.fillRect(0, SKY_Y + 34, GAME_WIDTH, CRASH_GROUND_Y - SKY_Y - 34);
-      this.zoneBackdrop.lineStyle(3, 0x65d9ff, 0.16);
-      for (let y = GROUND_Y - 405; y < GROUND_Y - 245; y += 42) {
-        this.zoneBackdrop.lineBetween(0, y + Math.sin(time + y * 0.02) * 5, GAME_WIDTH, y + Math.cos(time * 0.8 + y * 0.02) * 5);
-      }
-      this.zoneBackdrop.fillStyle(0x5d6662, 0.44);
-      for (let x = -80; x < GAME_WIDTH + 160; x += 156) {
-        const top = GROUND_Y - 318 + Math.sin(time * 0.4 + x * 0.01) * 4;
-        this.zoneBackdrop.fillRect(x, top, 112, 132);
-        this.zoneBackdrop.fillRect(x + 18, top - 42, 26, 42);
-        this.zoneBackdrop.fillRect(x + 68, top - 34, 26, 34);
-      }
       this.zoneBackdrop.lineStyle(3, 0xf0fff4, 0.38);
       for (let i = 0; i < 5; i += 1) {
         const x = (i * 240 + time * 38) % (GAME_WIDTH + 180) - 90;
@@ -1366,6 +1374,8 @@ export class RunScene extends Phaser.Scene {
       this.platformGraphics.fillRoundedRect(platform.x, platform.y, platform.w, platform.h, 12);
       this.platformGraphics.lineStyle(platform.kind === 'boost' ? 4 : 3, accent, platform.kind === 'boost' ? 0.75 : 0.42);
       this.platformGraphics.strokeRoundedRect(platform.x, platform.y, platform.w, platform.h, 12);
+      this.platformGraphics.fillStyle(accent, 0.95);
+      this.platformGraphics.fillRoundedRect(platform.x, platform.y, platform.w, 9, 4);
       if (platform.kind === 'start') {
         this.platformGraphics.fillStyle(0xffd36a, 0.16);
         this.platformGraphics.fillRoundedRect(platform.x + 24, platform.y + 10, platform.w - 48, 8, 4);
@@ -1546,6 +1556,12 @@ export class RunScene extends Phaser.Scene {
   }
 
   private updateHudText(): void {
+    const compact = this.scale.displaySize.width < 700;
+    if (compact !== (this.hudText.scaleX > 1)) {
+      this.hudText.setScale(compact ? 1.65 : 1);
+      this.milestoneBanner.setY(compact ? 465 : 185);
+      this.milestoneBanner.setFontSize(compact ? 52 : 34);
+    }
     if (this.paused) {
       const label = this.phase === 'surface' || this.phase === 'recovering' ? this.getSurfaceBiome().title : this.phase.toUpperCase();
       this.hudText.setText(`${this.stats.distance.toFixed(1)} m\nPAUSE\n${label}`);
@@ -1599,6 +1615,7 @@ export class RunScene extends Phaser.Scene {
           ? this.getUndergroundBoostDistance()
           : this.getNextGoalDistance();
     const hud: HudState = {
+      flair: this.flair,
       distance: this.stats.distance,
       combo: this.stats.combo,
       speedPercent: clamp(Math.abs(snap.vx) / (this.playerStats.topSpeed + 320) * 100, 0, 100),

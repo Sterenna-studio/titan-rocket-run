@@ -85,6 +85,15 @@ export class CollectibleSystem {
       .setScale(scale);
   }
 
+  attractBones(player: CollisionCircle, entities: WorldEntity[], dt: number): void {
+    for (const entity of entities) {
+      if (entity.hit || entity.type !== 'bone' || distanceSq(player, entity) > 250 ** 2) continue;
+      const fraction = 1 - Math.exp(-14 * dt);
+      entity.x += (player.x - entity.x) * fraction;
+      entity.y += (player.y - entity.y) * fraction;
+    }
+  }
+
   findCollected(player: CollisionCircle, entities: WorldEntity[], time: number): WorldEntity[] {
     return entities.filter((entity) => {
       if (entity.hit || !this.isCollectible(entity)) {

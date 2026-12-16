@@ -1,3 +1,5 @@
+import type { MissionProgress } from '../systems/Missions';
+
 export type UpgradeId = 'shoes' | 'ramp' | 'bounce' | 'rocket' | 'missile' | 'cape' | 'start' | 'suit';
 
 export type PlatformKind = 'start' | 'normal' | 'boost' | 'ramp' | 'path' | 'bonus' | 'underground' | 'recovery' | 'aerial';
@@ -18,6 +20,7 @@ export interface SaveData {
   coins: number;
   best: number;
   runs: number;
+  progress: MissionProgress;
   welcomeSeen: boolean;
   lastMilestone: string;
   milestones: Record<string, boolean>;
@@ -127,6 +130,7 @@ export interface RunStats {
 }
 
 export interface RunSummary extends RunStats {
+  missionBonus: number;
   reward: number;
   isRecord: boolean;
   badge: string;
@@ -145,6 +149,7 @@ export interface LeaderboardEntry {
 }
 
 export interface HudState {
+  flair: number;
   distance: number;
   combo: number;
   speedPercent: number;

@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 552 240" fill-rule="evenodd">
+<defs>
+ <linearGradient id="ice" x2="0" y2="1"><stop offset=".6" stop-color="#fffef2"/><stop offset="1" stop-color="#dbd6ff"/></linearGradient>
+ <linearGradient id="gold" x2="0" y2="1"><stop stop-color="#fff379"/><stop offset=".56" stop-color="#ffce28"/><stop offset="1" stop-color="#ff9617"/></linearGradient>
+ <g id="top" transform="translate(37 7) scale(1.19 1.22)"><path transform="translate(0)" d="M0 0H76V26H52V100H24V26H0Z"/>
+<path transform="translate(81)" d="M0 0H28V100H0Z"/>
+<path transform="translate(114)" d="M0 0H76V26H52V100H24V26H0Z"/>
+<path transform="translate(195)" d="M0 100L19 0H61L80 100H51L49 82H31L29 100ZM34 60H46L40 23Z"/>
+<path transform="translate(280)" d="M0 0H27L52 48V0H78V100H51L26 52V100H0Z"/></g>
+ <g id="bottom" transform="translate(32 136) scale(.63 .68)"><path transform="translate(0)" d="M0 0H63L76 13V54L62 65 80 100H49L34 68H28V100H0ZM28 24V45H48V24Z"/>
+<path transform="translate(85)" d="M0 14L14 0H64L78 14V86L64 100H14L0 86ZM28 24V76H50V24Z"/>
+<path transform="translate(168)" d="M0 14L14 0H64L78 14V40H50V24H28V76H50V60H78V86L64 100H14L0 86Z"/>
+<path transform="translate(251)" d="M0 0H28V38L50 0H81L52 47 81 100H49L32 66 28 72V100H0Z"/>
+<path transform="translate(337)" d="M0 0H69V24H28V38H64V61H28V76H69V100H0Z"/>
+<path transform="translate(411)" d="M0 0H76V26H52V100H24V26H0Z"/>
+
+<path transform="translate(522)" d="M0 0H63L76 13V54L62 65 80 100H49L34 68H28V100H0ZM28 24V45H48V24Z"/>
+<path transform="translate(607)" d="M0 0H28V76H50V0H78V86L64 100H14L0 86Z"/>
+<path transform="translate(690)" d="M0 0H27L52 48V0H78V100H51L26 52V100H0Z"/></g>
+ <g id="both"><use href="#top"/><use href="#bottom"/></g>
+</defs>
+<g transform="translate(46 20) rotate(-3) skewX(-12)" stroke-linejoin="round">
+ <use href="#both" stroke="#120e2a" stroke-width="14" transform="translate(0 6)"/>
+ <use href="#both" stroke="#120e2a" stroke-width="10"/>
+ <use href="#top" fill="#8061cc" transform="translate(0 5)"/>
+ <use href="#bottom" fill="#c43b2c" transform="translate(0 5)"/>
+ <use href="#top" fill="url(#ice)"/>
+ <use href="#bottom" fill="url(#gold)"/>
+ <path fill="#ffc530" d="M-19 60H57V70ZM-6 79H57V90ZM9 99H57V109Z"/>
+</g></svg>

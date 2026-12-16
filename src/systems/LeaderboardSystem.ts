@@ -24,7 +24,7 @@ export class LeaderboardSystem {
     const score =
       summary.distance * 12 +
       summary.maxSpeed * 0.35 +
-      summary.reward * 14 +
+      (summary.reward - summary.missionBonus) * 14 +
       summary.bonusBones * 18 +
       summary.bestCombo * 175 +
       summary.storyEvents * 900 +
